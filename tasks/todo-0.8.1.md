@@ -14,9 +14,9 @@ Every task is done test-first, in red-green slices, and also clears the standing
 **Description:** `page._block` wraps a run block's output in a `div.rd-output-wrap` with a `button.rd-copy[data-action="copy"]`, which is hidden while the output is. `rundot.js` copies the output's `textContent` with `navigator.clipboard.writeText` and shows Copied or Couldn't copy.
 
 **Acceptance criteria:**
-- [ ] Every run block has one Copy button by its output, and other blocks have none
-- [ ] Copy isn't disabled by `controls()`, so it works in a busy tab and after a run
-- [ ] The manual checklist's Copy items pass
+- [x] Every run block has one Copy button by its output, and other blocks have none
+- [x] Copy isn't disabled by `controls()`, so it works in a busy tab and after a run
+- [x] The manual checklist's Copy items pass
 
 **Files likely touched:** `rundot/web/page.py`, `rundot/web/static/rundot.js`, `rundot/web/static/rundot.css`, `tests/web/test_page.py`
 
@@ -27,11 +27,11 @@ Every task is done test-first, in red-green slices, and also clears the standing
 **Description:** Under `block_by_block`, an answer of `s` sends `BlockSkipped` and carries on. `BLOCK_QUESTION` becomes `Run this block? [y]es / [s]kip / [N]o`. Each run block's head gets a Skip button that answers `block` with `s`.
 
 **Acceptance criteria:**
-- [ ] `s` skips the block: `BlockSkipped` is sent, the backend isn't called, and the run carries on
-- [ ] `y` still runs, and any other answer still aborts
-- [ ] The transcript says `skipped` and `--json` gets `block_skipped` (already true for `BlockSkipped`)
-- [ ] End to end through the CLI's `start_run`, skipping a block finishes the run `ok` without it running
-- [ ] Skip is enabled exactly when ▶ is
+- [x] `s` skips the block: `BlockSkipped` is sent, the backend isn't called, and the run carries on
+- [x] `y` still runs, and any other answer still aborts
+- [x] The transcript says `skipped` and `--json` gets `block_skipped` (already true for `BlockSkipped`)
+- [x] End to end through the CLI's `start_run`, skipping a block finishes the run `ok` without it running
+- [x] Skip is enabled exactly when ▶ is
 
 **Files likely touched:** `rundot/runner.py`, `rundot/web/hub.py`, `rundot/web/page.py`, `rundot/web/static/rundot.js`, `rundot/web/static/rundot.css`, `tests/test_runner.py`, `tests/web/test_page.py`, `tests/web/test_end_to_end.py`
 
@@ -42,14 +42,14 @@ Every task is done test-first, in red-green slices, and also clears the standing
 **Description:** `RunState.skipped` and `StateRecorder(skipped=…)`. `run(..., skipped=())` and `Overview.skipped`, written as `skipped_steps`. The transcript's resume line lists them. The hub takes `how` instead of `resume`, and `/run` reads `skip`. The CLI's `start_run` resumes at the next step for `skip`. The failed banner gets Skip step, and the page marks skipped steps `↷`.
 
 **Acceptance criteria:**
-- [ ] `skipped` round-trips through `RunState` save and load; a file without it loads with none
-- [ ] `StateRecorder` carries `skipped` into every save
-- [ ] `Overview.skipped` is in its JSON as `skipped_steps`
-- [ ] A resumed transcript lists skipped steps on its resume line, and doesn't when there are none
-- [ ] `/run` with `"skip": true` and `"resume": true` starts a skip; `skip` that isn't a bool, or `skip` without `resume`, is a 400
-- [ ] End to end: after a failure in step 2 of 3, skip resumes at step 3 and finishes `ok`, step 2's blocks don't run again, and the overview has `skipped_steps: [1]`
-- [ ] Skip with no saved run, or after the last step stopped, shows an error and runs nothing
-- [ ] `rundot run --resume` resumes at the step after one skipped in the browser
+- [x] `skipped` round-trips through `RunState` save and load; a file without it loads with none
+- [x] `StateRecorder` carries `skipped` into every save
+- [x] `Overview.skipped` is in its JSON as `skipped_steps`
+- [x] A resumed transcript lists skipped steps on its resume line, and doesn't when there are none
+- [x] `/run` with `"skip": true` and `"resume": true` starts a skip; `skip` that isn't a bool, or `skip` without `resume`, is a 400
+- [x] End to end: after a failure in step 2 of 3, skip resumes at step 3 and finishes `ok`, step 2's blocks don't run again, and the overview has `skipped_steps: [1]`
+- [x] Skip with no saved run, or after the last step stopped, shows an error and runs nothing
+- [x] `rundot run --resume` resumes at the step after one skipped in the browser
 
 **Files likely touched:** `rundot/state.py`, `rundot/runner.py`, `rundot/jsonlines.py`, `rundot/transcript.py`, `rundot/web/hub.py`, `rundot/web/server.py`, `rundot/web/templates/book.html`, `rundot/web/static/rundot.js`, `rundot/cli.py`, and their tests
 
@@ -60,8 +60,8 @@ Every task is done test-first, in red-green slices, and also clears the standing
 **Description:** Document Copy, Skip and Skip step in `docs/web.md`, and `skipped_steps` in `docs/cli.md`. Add `## 0.8.1` to `CHANGELOG.md` and copy it to `docs/CHANGELOG.md`. Bump the version.
 
 **Acceptance criteria:**
-- [ ] `tests/test_docs.py` passes, and `zensical build --strict` is clean
-- [ ] The CHANGELOG links to the new docs sections
+- [x] `tests/test_docs.py` passes, and `zensical build --strict` is clean
+- [x] The CHANGELOG links to the new docs sections
 
 **Files likely touched:** `docs/web.md`, `docs/cli.md`, `CHANGELOG.md`, `docs/CHANGELOG.md`, `pyproject.toml`
 
