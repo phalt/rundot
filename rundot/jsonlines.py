@@ -26,6 +26,7 @@ def to_json(event: runner.Event, steps: tuple[Step, ...], at: datetime) -> dict[
                 "steps": [step.name for step in event.steps],
                 "resuming_at": event.resuming_at,
                 "blocks": _blocks(event.blocks),
+                "skipped_steps": list(event.skipped),
             }
         case runner.StepStarted(step=step):
             number = [s.line for s in steps].index(step.line) + 1

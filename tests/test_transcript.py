@@ -10,7 +10,7 @@ import pytest
 from rundot import runner
 from rundot.backends import load_backends
 from rundot.inputs import Input
-from rundot.runbook import parse
+from rundot.runbook import Step, parse
 from rundot.transcript import Transcript, TranscriptError, transcript_path
 
 # A fixed time for run headers, so transcripts can be compared exactly.
@@ -505,3 +505,24 @@ def test_transcript_records_a_run_that_needs_human_input(tmp_path):
             transcript(event)
 
     assert output.read_text().endswith('=== Publish ===\n\n--- finished: needs human input at "Publish"\n')
+
+
+@pytest.mark.parametrize(
+    ("skipped", "line"),
+    [
+        ((), '--- resumed at "Announce", from the run at 2026-11-13T14:00:00+00:00'),
+        ((1,), '--- resumed at "Announce", from the run at 2026-11-13T14:00:00+00:00 (skipped "Publish")'),
+        ((0, 1), '--- resumed at "Announce", from the run at 2026-11-13T14:00:00+00:00 (skipped "Build", "Publish")'),
+    ],
+    ids=["none skipped", "one skipped", "two skipped"],
+)
+def test_a_resumed_runs_transcript_lists_the_steps_skipped(tmp_path, skipped, line):
+    steps = (Step("Build", 1, ()), Step("Publish", 5, ()), Step("Announce", 9, ()))
+    output = tmp_path / "run.log"
+    transcript = Transcript(output, "PUBLISHING.md", clock=lambda: STARTED, resumed_from="2026-11-13T14:00:00+00:00")
+
+    with transcript:
+        transcript(runner.Overview("Release", steps, 0, (), Path("/p"), 2, (), skipped))
+        transcript(runner.StepStarted(steps[2]))
+
+    assert output.read_text().splitlines()[1] == line

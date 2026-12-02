@@ -62,6 +62,7 @@ class RunState:
     steps: tuple[tuple[str, str], ...]  # (name, step_hash) of every step, to warn if the runbook has changed
     inputs: Mapping[str, str]  # plain values only
     exit_code: int | None = None  # the failed block's exit code, for a run that failed
+    skipped: tuple[int, ...] = ()  # the index of each step skipped from rundot web's Skip step, in order
 
     @classmethod
     def load(cls, path: Path, warn: Callable[[str], None]) -> "RunState | None":
@@ -132,6 +133,7 @@ class RunState:
             "steps": [{"name": name, "hash": hash} for name, hash in self.steps],
             "inputs": dict(self.inputs),
             "exit_code": self.exit_code,
+            "skipped": list(self.skipped),
         }
 
 
@@ -144,6 +146,8 @@ def _from_json(data: Any) -> RunState:
     steps = data.get("steps")
     inputs = data.get("inputs")
     exit_code = data.get("exit_code")
+    # Optional, so state saved before 0.8.1 loads.
+    skipped = data.get("skipped", [])
     if (
         not all(isinstance(value, str) for value in strings)
         # bool is an int in Python, but true isn't a step.
@@ -154,6 +158,8 @@ def _from_json(data: Any) -> RunState:
         or not isinstance(inputs, dict)
         or not _strings(*inputs.values())
         or not (exit_code is None or type(exit_code) is int)
+        or not isinstance(skipped, list)
+        or not all(type(index) is int and index >= 0 for index in skipped)
     ):
         raise ValueError
     return RunState(
@@ -166,6 +172,7 @@ def _from_json(data: Any) -> RunState:
         steps=tuple((step["name"], step["hash"]) for step in steps),
         inputs=inputs,
         exit_code=exit_code,
+        skipped=tuple(skipped),
     )
 
 
@@ -190,8 +197,10 @@ class StateRecorder:
         cwd: Path,
         clock: Callable[[], datetime] = lambda: datetime.now().astimezone(),
         saved: Mapping[str, str] = {},
+        skipped: tuple[int, ...] = (),
     ):
-        """saved holds the plain values the run was given from the last one, which are carried forward."""
+        """saved holds the plain values the run was given from the last one, and skipped the steps skipped in it,
+        and both are carried forward."""
         self.path = path
         self._runbook = runbook
         self._cwd = cwd
@@ -208,6 +217,7 @@ class StateRecorder:
         self._state: RunState | None = None
         self._steps: tuple[tuple[str, str], ...] = ()
         self._started_at = ""
+        self._skipped = skipped
 
     def __call__(self, event: runner.Event) -> None:
         match event:
@@ -245,6 +255,7 @@ class StateRecorder:
             block=block,
             steps=self._steps,
             inputs=self._state.inputs if self._state is not None else self._saved,
+            skipped=self._skipped,
         )
 
     def _save(self, saved: RunState) -> None:

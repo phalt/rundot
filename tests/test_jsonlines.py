@@ -34,6 +34,7 @@ EXAMPLES = [
             Path("/p"),
             1,
             ((12, "Why 1.2.0.\n"), (41, "uv publish\n")),
+            (0,),
         ),
         {
             "event": "overview",
@@ -43,6 +44,7 @@ EXAMPLES = [
             "steps": ["Build", "Publish"],
             "resuming_at": 1,
             "blocks": {"12": "Why 1.2.0.\n", "41": "uv publish\n"},
+            "skipped_steps": [0],
         },
     ),
     (
@@ -55,6 +57,7 @@ EXAMPLES = [
             "steps": ["Build", "Publish"],
             "resuming_at": None,
             "blocks": {},
+            "skipped_steps": [],
         },
     ),
     (runner.StepStarted(PUBLISH), {"event": "step_started", "number": 2, "name": "Publish"}),

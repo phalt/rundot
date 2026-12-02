@@ -225,6 +225,7 @@ def run_runbook(
                 saved=saved,
                 ask_to_start=not no_input_by,
                 confirmed=confirmed,
+                skipped=() if resuming is None else resuming.skipped,
             )
     except (runner.RunnerError, InputError, TranscriptError, StateError) as e:
         raise click.ClickException(str(e)) from e
@@ -253,7 +254,17 @@ def _recording(
     It gives each event to show, then to the transcript, then to the state saved at saved_at, so the run can be
     resumed. resuming is the stopped run this one picks up, if any. Nothing runs under dry, so nothing is recorded.
     """
-    recorder = None if dry else StateRecorder(saved_at, runbook, cwd, saved={} if resuming is None else resuming.inputs)
+    recorder = (
+        None
+        if dry
+        else StateRecorder(
+            saved_at,
+            runbook,
+            cwd,
+            saved={} if resuming is None else resuming.inputs,
+            skipped=() if resuming is None else resuming.skipped,
+        )
+    )
     transcript = (
         Transcript.for_runbook(runbook, cwd, resumed_from=None if resuming is None else resuming.started_at)
         if runbook.output_path is not None and not dry
@@ -567,6 +578,7 @@ def _web_start_run(path: Path, interrupted: threading.Event) -> StartRun:
                     start=None if resuming is None else (resuming.step, resuming.block),
                     saved={} if resuming is None else resuming.inputs,
                     confirmed=confirmed,
+                    skipped=() if resuming is None else resuming.skipped,
                 )
         except (click.ClickException, TranscriptError, StateError) as e:
             message = e.message if isinstance(e, click.ClickException) else str(e)

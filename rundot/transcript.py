@@ -48,6 +48,7 @@ class Transcript:
         self._inputs: tuple[tuple[str, str], ...] = ()
         self._resumed_from = resumed_from
         self._resumed_at: str | None = None  # the name of the step the run resumes at
+        self._skipped: list[str] = []  # the names of the steps a resumed run skipped
 
     @classmethod
     def for_runbook(
@@ -77,10 +78,11 @@ class Transcript:
 
     def __call__(self, event: runner.Event) -> None:
         match event:
-            case runner.Overview(inputs=inputs, steps=steps, resuming_at=resuming_at):
+            case runner.Overview(inputs=inputs, steps=steps, resuming_at=resuming_at, skipped=skipped):
                 self._inputs = inputs
                 if resuming_at is not None:
                     self._resumed_at = steps[resuming_at].name
+                    self._skipped = [steps[index].name for index in skipped]
                 if self._runbook is not None:
                     assert self._cwd is not None  # given with the runbook, by for_runbook
                     # Secrets are **** here, but they're never placeholders in output_path, which check enforces.
@@ -119,7 +121,8 @@ class Transcript:
             self._write("")
         self._write(f"--- rundot {self._runbook_name} @ {self._clock().isoformat(timespec='seconds')}")
         if self._resumed_at is not None and self._resumed_from is not None:
-            self._write(f'--- resumed at "{self._resumed_at}", from the run at {self._resumed_from}')
+            skipped = f" (skipped {', '.join(f'"{name}"' for name in self._skipped)})" if self._skipped else ""
+            self._write(f'--- resumed at "{self._resumed_at}", from the run at {self._resumed_from}{skipped}')
         if self._inputs:
             self._write("--- inputs: " + " ".join(f"{name}={value}" for name, value in self._inputs))
 
