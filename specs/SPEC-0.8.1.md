@@ -1,6 +1,6 @@
 # Spec: rundot 0.8.1
 
-Status: draft (2026-12-02)
+Status: approved (2026-12-02)
 Version target: 0.8.1
 
 This builds on [SPEC-0.8.0.md](SPEC-0.8.0.md) and the specs before it. Anything not mentioned here is unchanged.
@@ -25,9 +25,9 @@ The runbook format doesn't change.
 1. **Copy copies the output as shown:** every line, stdout and stderr in the order printed, with secrets already masked (the server never sends them). It uses `navigator.clipboard.writeText`; `http://127.0.0.1` is a secure context, so the Clipboard API is available. Nothing is sent to the server.
 2. **Copy sits in the output's top-right corner** and only shows while the output does, so a block with no output has no button. After a copy it reads **Copied** for 1.5s. If the clipboard refuses, it reads **Couldn't copy**. Copy works on any block with output, including in a tab that's busy or a run that's ended, because copying doesn't answer anything.
 3. **Skip is one run block.** The ▶ prompt (`BLOCK_QUESTION`) takes three answers: `y` runs the block, `s` skips it, and anything else aborts, as today. A skipped block sends `BlockSkipped`, so its footer says `↷ skipped`, the transcript says `skipped` and `--json` gets `block_skipped`, all of which already exist for `--step`. The question's text becomes `Run this block? [y]es / [s]kip / [N]o`.
-4. **Skip is offered only where ▶ is.** It's enabled exactly when ▶ is: on the live run block, in the tab that started the run. Confirm and input blocks have no Skip: a confirm already has Done, and later blocks may need an input's value.
+4. **Skip is offered only where ▶ is.** It's enabled exactly when ▶ is, on the live run block, in the tab that started the run. Confirm and input blocks have no Skip. A confirm already has Done, and later blocks may need an input's value.
 5. **A skipped block isn't remembered.** It isn't saved in the run's state. A **Retry step** that resumes in its step asks about it again, as resuming after `--step` does.
-6. **Skip step is on the failed banner,** beside **Retry step** and **Start over**, whenever the run stopped in a step (`failed`, `aborted`, `interrupted` or `needs_human_input`) that isn't the last. It resumes at block 0 of the next step: the same as **Retry step**, one step later.
+6. **Skip step is on the failed banner,** beside **Retry step** and **Start over**, whenever the run stopped in a step (`failed`, `aborted`, `interrupted` or `needs_human_input`) that isn't the last. It resumes at block 0 of the next step, as **Retry step** does one step later.
 7. **A skipped step is remembered.** The saved run state gets `skipped`, the indices of steps skipped this way, and it's carried forward as the run goes on. It's optional in the file and defaults to none, so 0.8.0 state still loads and `VERSION` doesn't change. A run that finishes `ok` deletes state as it does today.
 8. **The overview says which steps were skipped,** as `Overview.skipped` (indices) and `"skipped_steps"` in its JSON. The page marks those headings `↷` rather than `✓`, and their run blocks' footers say `↷ skipped` rather than `done in an earlier run`. A transcript's resume line lists them: `--- resumed at "Deploy", from the run at 2026-12-02T10:00:00+00:00 (skipped "Check")`.
 9. **Skip step is web-only,** like the banner buttons it sits beside. `rundot run --resume` honours state that a web Skip step saved (it resumes at the next step), and prints nothing new.
@@ -58,7 +58,7 @@ The runbook format doesn't change.
 - `web.hub`: `start(path, start_run, how, tab=…)`, where `how` is `"restart" | "resume" | "skip"`, replacing the `resume` bool. `StartRun` takes `how` too.
 - `web.server`: `/run` reads `skip`.
 - `web.page`: Skip button in a run block's head, and an output wrapper with Copy. Skip step on the failed banner.
-- `cli`: `_web_start_run` handles `skip`: it loads the stopped run, refuses if there's no next step, and resumes at `(step + 1, 0)` with `skipped` grown by that step.
+- `cli`: `_web_start_run` handles `skip`. It loads the stopped run, refuses if there's no next step, and resumes at `(step + 1, 0)` with `skipped` grown by that step.
 - `rundot.js` and `rundot.css`: Copy and Skip handlers and styles, and `↷` for skipped steps.
 
 ## Documentation
