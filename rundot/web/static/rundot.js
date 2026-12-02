@@ -46,15 +46,19 @@ function book(main) {
       el.disabled = true;
     }
     const { live, current, busy } = state;
-    const forForm = live?.kind === "start" || (live?.kind === "input" && !fieldIn(current, live.name));
+    const field = live?.kind === "input" ? inputField(live.name) : null;
+    const forForm = live?.kind === "start" || (field !== null && form.contains(field));
     const formOn = !busy && ((state.ended && !state.pending) || forForm);
     for (const el of form.elements) el.disabled = !formOn;
     for (const button of main.querySelectorAll(".rd-banners button")) button.disabled = busy || !state.ended;
-    if (busy || !live || !current) return; // a busy tab sees the run's prompts, but only the run's own tab answers
-    const enable = (selector) => current.querySelectorAll(selector).forEach((el) => (el.disabled = false));
+    if (busy || !live) return; // a busy tab sees the run's prompts, but only the run's own tab answers
+    // An input block a resumed run starts after is asked for before the run reaches any block, so it has no current.
+    const at = field && !forForm ? field.closest(".rd-block") : current;
+    if (!at) return;
+    const enable = (selector) => at.querySelectorAll(selector).forEach((el) => (el.disabled = false));
     if (live.kind === "block") enable('[data-action="block"], [data-action="skip"]');
     if (live.kind === "confirm") enable('[data-action="done"], [data-action="stop"]');
-    if (live.kind === "input" && !forForm) enable("input, select, button"), fieldIn(current, live.name).focus();
+    if (field && !forForm) enable("input, select, button"), field.focus();
   }
 
   const handlers = {
@@ -121,7 +125,7 @@ function book(main) {
     },
     prompt(e) {
       state.live = e;
-      const field = e.kind === "input" && (fieldIn(state.current, e.name) || fieldIn(form, e.name));
+      const field = e.kind === "input" && inputField(e.name);
       if (field) problem(field, e.problem);
       // Start was this tab's answer to Start?, and the form's values are its answers to the inputs it asks for.
       if (state.starting && e.kind === "start") return answer("start", "y");
@@ -137,6 +141,12 @@ function book(main) {
     resume: (e) => show("resume", e.message),
     error: (e) => show("error", e.message),
   };
+
+  // The field that answers an input prompt: the current block's, the form's, or, for an input block a resumed run
+  // starts after, that block's.
+  function inputField(name) {
+    return fieldIn(state.current, name) ?? fieldIn(form, name) ?? fieldIn(main.querySelector(".rd-doc"), name);
+  }
 
   // Each block's text with plain inputs filled in, by line, as the run sends it: every block at Start, and every
   // later one again once an input block's plain value is given. The server has masked every secret in them.
@@ -156,7 +166,7 @@ function book(main) {
     for (const [, b] of blocks) {
       const after = heading.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
       const before = !next || next.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING;
-      if (after && before && b.dataset.kind === "run") footer(b, "↷ skipped", "");
+      if (after && before && b.dataset.kind === "run") footer(b, "↷ step skipped", "");
     }
   }
 
@@ -230,7 +240,7 @@ function book(main) {
   main.addEventListener("submit", (event) => {
     if (event.target === form) return;
     event.preventDefault();
-    if (state.live?.kind === "input") answer("input", fieldIn(state.current, state.live.name).value);
+    if (state.live?.kind === "input") answer("input", fieldIn(event.target, state.live.name)?.value ?? "");
   });
   main.addEventListener("click", (event) => {
     const action = event.target.closest("button[data-action]")?.dataset.action;
