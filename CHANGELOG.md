@@ -2,7 +2,7 @@
 
 ## 0.8.1
 
-- In [`rundot web`](https://docs.rundot.dev/web/#running-each-block), **Copy** copies a block's output
+- In [`rundot web`](https://docs.rundot.dev/web/#running-each-block), **Copy** copies a block's output, and **Skip** skips a block
 ## 0.8.0
 
 `rundot web` opens a runbook in your browser and runs it one block at a time, with the same inputs, secrets, transcript and saved state as `rundot run`.

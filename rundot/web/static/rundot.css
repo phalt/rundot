@@ -171,6 +171,19 @@ summary { cursor: pointer; color: var(--fg-2); }
   color: var(--fg-3);
   font: 400 12px var(--mono);
 }
+.rd-block-actions { display: flex; align-items: center; gap: 6px; }
+.rd-skip {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  color: var(--fg-3);
+  font: 400 12px var(--mono);
+  cursor: not-allowed;
+}
+.rd-skip:enabled { color: var(--fg-2); cursor: pointer; }
+.rd-skip:enabled:hover { color: var(--fg); border-color: var(--fg-3); }
 .rd-play {
   width: 34px;
   height: 28px;

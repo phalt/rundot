@@ -111,8 +111,10 @@ def _block(block: Block) -> str:
         case "run":
             inside = (
                 f'<div class="rd-block-head"><span class="rd-lang">{escape(block.language or "")}</span>'
-                '<button type="button" class="rd-play" data-action="block" disabled aria-label="Run this block">▶'
-                f'</button></div>{code}<div class="rd-output-wrap"><pre class="rd-output" hidden></pre>'
+                '<span class="rd-block-actions"><button type="button" class="rd-skip" data-action="skip" disabled '
+                'aria-label="Skip this block">Skip</button><button type="button" class="rd-play" data-action="block" '
+                f'disabled aria-label="Run this block">▶</button></span></div>{code}'
+                '<div class="rd-output-wrap"><pre class="rd-output" hidden></pre>'
                 '<button type="button" class="rd-copy" data-action="copy" aria-label="Copy this output">Copy</button>'
                 '</div><p class="rd-footer" hidden></p>'
             )

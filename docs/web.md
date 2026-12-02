@@ -38,7 +38,7 @@ Fill in the form and press **Start**. A value that doesn't fit the input's `patt
 
 ## Running each block
 
-Only the next block's ▶ can be pressed. Blocks before it are done, and blocks after it wait their turn. Press ▶ to run it.
+Only the next block's ▶ can be pressed. Blocks before it are done, and blocks after it wait their turn. Press ▶ to run it, or **Skip** beside it to skip it and go on to the next block, as `rundot run --step`'s `[s]kip` does. A skipped block says `↷ skipped`, and isn't remembered: **Retry step** asks about it again.
 
 ![A block's output, under the block](web/output.png)
 

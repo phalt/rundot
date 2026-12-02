@@ -51,7 +51,7 @@ function book(main) {
     for (const button of main.querySelectorAll(".rd-banners button")) button.disabled = busy || !state.ended;
     if (busy || !live || !current) return; // a busy tab sees the run's prompts, but only the run's own tab answers
     const enable = (selector) => current.querySelectorAll(selector).forEach((el) => (el.disabled = false));
-    if (live.kind === "block") enable('[data-action="block"]');
+    if (live.kind === "block") enable('[data-action="block"], [data-action="skip"]');
     if (live.kind === "confirm") enable('[data-action="done"], [data-action="stop"]');
     if (live.kind === "input" && !forForm) enable("input, select, button"), fieldIn(current, live.name).focus();
   }
@@ -219,6 +219,7 @@ function book(main) {
     const action = event.target.closest("button[data-action]")?.dataset.action;
     if (action === "copy") copy(event.target.closest("button"));
     if (action === "block") answer("block", "y");
+    if (action === "skip") answer("block", "s");
     if (action === "done") answer("confirm", "y");
     if (action === "stop") answer("confirm", "n");
     if (action === "resume") run(true);

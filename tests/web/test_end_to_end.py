@@ -135,6 +135,26 @@ def test_a_web_run_writes_the_same_transcript_as_rundot_run(serve, runner, tmp_p
     assert "Publishing 1.2.0 with ****" in from_the_web
 
 
+def test_skipping_a_block_in_the_web_finishes_the_run_without_running_it(serve, tmp_path, started_in):
+    path = write(tmp_path, FAILS)
+    served = serve(path)
+    blocks = 0
+
+    def skip_the_check(event: dict[str, Any]) -> str:
+        nonlocal blocks
+        if event["kind"] != "block":
+            return "y"
+        blocks += 1
+        return "s" if blocks == 2 else "y"
+
+    events = run(served, answer=skip_the_check)
+
+    assert [e["line"] for e in events if e["event"] == "block_skipped"] == [13]
+    assert finished(events)["status"] == "ok"
+    assert (started_in / "count").read_text() == "once\n"
+    assert not state.state_path(os.environ, path, started_in).exists()
+
+
 def test_a_run_that_failed_in_the_web_resumes_with_rundot_run(serve, runner, tmp_path, started_in):
     path = write(tmp_path, FAILS)
     served = serve(path)
