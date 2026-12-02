@@ -155,6 +155,95 @@ def test_skipping_a_block_in_the_web_finishes_the_run_without_running_it(serve, 
     assert not state.state_path(os.environ, path, started_in).exists()
 
 
+# Check fails until there's a file called fixed, and After until there's one called done.
+SKIPPABLE = """\
+    ---
+    title: Skippable
+    output_path: run.log
+    ---
+
+    ## Count
+
+    ```sh run
+    echo once >> count
+    ```
+
+    ## Check
+
+    ```sh run
+    test -f fixed
+    ```
+
+    ## After
+
+    ```sh run
+    test -f done
+    ```
+    """
+
+
+def test_skip_step_resumes_at_the_step_after_the_one_that_failed(serve, tmp_path, started_in):
+    path = write(tmp_path, SKIPPABLE)
+    (started_in / "done").touch()
+    assert finished(run(serve(path)))["status"] == "failed"
+    stopped = saved(path, started_in)
+
+    events = run(serve(path), skip=True)
+
+    assert events[0]["event"] == "overview"
+    assert events[0]["resuming_at"] == 2
+    assert events[0]["skipped_steps"] == [1]
+    assert [e["name"] for e in events if e["event"] == "step_started"] == ["After"]
+    assert finished(events)["status"] == "ok"
+    assert (started_in / "count").read_text() == "once\n"
+    assert not state.state_path(os.environ, path, started_in).exists()
+    second = (started_in / "run.log").read_text().split("\n\n--- rundot ")[1]
+    assert second.splitlines()[1] == (
+        f'--- resumed at "After", from the run at {stopped["started_at"]} (skipped "Check")'
+    )
+
+
+def test_a_step_skipped_in_the_web_stays_skipped_when_rundot_run_resumes(serve, runner, tmp_path, started_in):
+    path = write(tmp_path, SKIPPABLE)
+    run(serve(path))
+    assert finished(run(serve(path), skip=True))["status"] == "failed"
+    assert saved(path, started_in)["step"] == 2
+    assert saved(path, started_in)["skipped"] == [1]
+    (started_in / "done").touch()
+
+    result = runner.invoke(cli.cli, ["run", str(path), "--resume"], input="y\n")
+
+    assert result.exit_code == 0, result.output
+    assert "Last run stopped at 3/3 After: failed (exit 1)" in result.output
+    assert not (started_in / "fixed").exists()
+    assert (started_in / "count").read_text() == "once\n"
+
+
+def test_skip_step_after_the_last_step_says_theres_nothing_to_skip_to(serve, tmp_path, started_in):
+    path = write(tmp_path, SKIPPABLE)
+    (started_in / "fixed").touch()
+    assert finished(run(serve(path)))["status"] == "failed"
+
+    events = run(serve(path), skip=True)
+
+    assert [e["message"] for e in events if e["event"] == "error"] == [
+        'there\'s no step to skip to: "After" is the last'
+    ]
+    assert finished(events)["status"] == "failed"
+    assert (started_in / "count").read_text() == "once\n"
+    assert saved(path, started_in)["step"] == 2
+
+
+def test_skip_step_with_no_stopped_run_says_theres_nothing_to_resume(serve, tmp_path, started_in):
+    path = write(tmp_path, SKIPPABLE)
+    events = run(serve(path), skip=True)
+
+    [error] = [e["message"] for e in events if e["event"] == "error"]
+    assert error.startswith("nothing to resume for runbook.md")
+    assert finished(events)["status"] == "failed"
+    assert not (started_in / "count").exists()
+
+
 def test_a_run_that_failed_in_the_web_resumes_with_rundot_run(serve, runner, tmp_path, started_in):
     path = write(tmp_path, FAILS)
     served = serve(path)

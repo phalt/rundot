@@ -89,6 +89,7 @@ def drive(
     book: str,
     *,
     resume: bool = False,
+    skip: bool = False,
     answer: Callable[[dict[str, Any]], str] = yes,
     seen: Callable[[dict[str, Any]], None] = lambda event: None,
 ) -> list[dict[str, Any]]:
@@ -98,7 +99,7 @@ def drive(
     """
     events = client.events(book)
     try:
-        assert client.post(f"/book/{book}/run", {"resume": resume}) == 204
+        assert client.post(f"/book/{book}/run", {"resume": resume or skip, "skip": skip}) == 204
         got: list[dict[str, Any]] = []
         while True:
             event = events.next()

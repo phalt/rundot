@@ -418,6 +418,10 @@ def test_the_resume_busy_error_failed_and_finished_banners_are_there_hidden_unti
     failed = banner(markup, "failed")
     assert '<button type="button" data-action="resume">Retry step</button>' in failed
     assert '<button type="button" data-action="restart">Start over</button>' in failed
+    # Shown by the script only when the run stopped in a step that isn't the last.
+    assert '<button type="button" data-action="skip-step" hidden>Skip step</button>' in failed
+    assert failed.index("Retry step") < failed.index("Skip step") < failed.index("Start over")
+    assert "Skip step" not in resume
     assert '<button type="button" data-action="restart">Run again</button>' in banner(markup, "finished")
 
 
@@ -652,3 +656,19 @@ def test_the_script_fills_in_every_block_from_the_overview_and_each_collected_in
     collected = handlers[handlers.index("input_collected(e) {") : handlers.index("block_started(e)")]
     assert "fill(e.blocks);" in overview
     assert "fill(e.blocks);" in collected
+
+
+def test_the_script_offers_skip_step_only_after_a_step_that_isnt_the_last_and_sends_skip():
+    script = (WEB / "static" / "rundot.js").read_text()
+
+    finished = script[script.index("run_finished(e) {") : script.index("prompt(e) {")]
+    assert "skipStep.hidden = !(e.step && state.step && steps.indexOf(state.step) < steps.length - 1);" in finished
+    assert 'if (action === "skip-step") run(true, true);' in script
+    assert 'return post("/run", { resume, skip });' in script
+
+
+def test_the_script_marks_the_steps_a_run_skipped():
+    script = (WEB / "static" / "rundot.js").read_text()
+
+    overview = script[script.index("overview(e) {") : script.index("step_started(e)")]
+    assert "for (const index of e.skipped_steps ?? []) skipped(index);" in overview

@@ -279,6 +279,7 @@ A run that stops part way can be resumed at the step it stopped in, so the steps
 - **When.** It's noted as each step starts, so even a run that was killed outright can be resumed. It's deleted when the run finishes ok. `--dry` never reads or writes it, and a run you decline at `Start?` leaves the last one as it was.
 - **What's kept.** Plain input values, from the frontmatter and from `input` blocks, are kept and used again, after the environment. Secrets are never kept: they're read from the environment or asked for again.
 - **Where it resumes.** At the start of the step the run stopped in, so a step is always run whole. Its `confirm` blocks are asked again. The one exception is a run stopped under [`--no-input`](cli.md#-no-input) at a `confirm` or an `input` block, which carries on at that block: the `confirm` counts as done, and the `input` is read from the environment.
+- **A skipped step.** [Skip step](web.md#when-a-block-fails) in `rundot web` resumes at the step after the one the run stopped in. The step it skipped is kept, so a later resume, in the browser or the terminal, still knows it was skipped and not done.
 - **A changed runbook.** If a step that's done has changed since, or the step it resumes at has a new name, rundot warns and still offers to resume. If the runbook now has fewer steps, it starts over.
 
 ## Transcript
@@ -328,6 +329,8 @@ A [resumed run](#resuming-a-run) has one more line at the top, saying which step
 --- resumed at "Publish to PyPI", from the run at 2026-10-12T15:11:27+01:00
 --- inputs: VERSION=1.2.0 PUBLISH_TOKEN=****
 ```
+
+If steps were skipped with [Skip step](web.md#when-a-block-fails), the line ends by naming them: `(skipped "Run the tests")`.
 
 ## Known limits
 

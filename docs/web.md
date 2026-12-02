@@ -71,6 +71,7 @@ The top of the page says where it stopped:
 ![The failed banner with Retry step and Start over](web/failed.png)
 
 - **Retry step** runs the step again from its start, once you've fixed the problem.
+- **Skip step** leaves the step as it is and carries on from the start of the next one. It's offered unless the run stopped in the last step. The skipped step's heading shows ↷, here and in any later resume of the run.
 - **Start over** forgets the stopped run and goes back to the form.
 
 A run ended with **Stop** gets the same buttons. When a run finishes, **Run again** starts a new one.
