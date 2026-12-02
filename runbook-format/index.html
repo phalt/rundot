@@ -6,6 +6,8 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
+        <meta name="description" content="Executable markdown runbooks: check, dry-run and run the code blocks in a markdown file, one step at a time.">
+      
       
       
         <link rel="canonical" href="https://docs.rundot.dev/runbook-format/">
@@ -1459,6 +1461,7 @@ The old release script skipped it, and 1.1.0 shipped without a changelog.
 <li><strong>When.</strong> It's noted as each step starts, so even a run that was killed outright can be resumed. It's deleted when the run finishes ok. <code>--dry</code> never reads or writes it, and a run you decline at <code>Start?</code> leaves the last one as it was.</li>
 <li><strong>What's kept.</strong> Plain input values, from the frontmatter and from <code>input</code> blocks, are kept and used again, after the environment. Secrets are never kept: they're read from the environment or asked for again.</li>
 <li><strong>Where it resumes.</strong> At the start of the step the run stopped in, so a step is always run whole. Its <code>confirm</code> blocks are asked again. The one exception is a run stopped under <a href="../cli/#-no-input"><code>--no-input</code></a> at a <code>confirm</code> or an <code>input</code> block, which carries on at that block: the <code>confirm</code> counts as done, and the <code>input</code> is read from the environment.</li>
+<li><strong>A skipped step.</strong> <a href="../web/#when-a-block-fails">Skip step</a> in <code>rundot web</code> resumes at the start of the next step. The skipped step is saved, so a later resume in the browser or the terminal still counts it as skipped, not done.</li>
 <li><strong>A changed runbook.</strong> If a step that's done has changed since, or the step it resumes at has a new name, rundot warns and still offers to resume. If the runbook now has fewer steps, it starts over.</li>
 </ul>
 <h2 id="transcript">Transcript</h2>
@@ -1520,6 +1523,7 @@ skipped
 --- resumed at "Publish to PyPI", from the run at 2026-10-12T15:11:27+01:00
 --- inputs: VERSION=1.2.0 PUBLISH_TOKEN=****
 </code></pre></div>
+<p>If steps were skipped with <a href="../web/#when-a-block-fails">Skip step</a>, the line ends by naming them: <code>(skipped "Run the tests")</code>.</p>
 <h2 id="known-limits">Known limits</h2>
 <ul>
 <li><strong>bash on macOS</strong> is version 3.2, which can't spot an unclosed heredoc (<code>cat &lt;&lt;EOF</code> with no <code>EOF</code>).</li>

@@ -6,6 +6,8 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
+        <meta name="description" content="Executable markdown runbooks: check, dry-run and run the code blocks in a markdown file, one step at a time.">
+      
       
       
         <link rel="canonical" href="https://docs.rundot.dev/web/">
@@ -1034,10 +1036,12 @@ Ctrl-C to stop
 <p>Fill in the form and press <strong>Start</strong>. A value that doesn't fit the input's <code>pattern</code> or <code>choices</code> shows why under its field. Once the run starts, the form folds into one line, with secrets as <code>****</code>:</p>
 <p><img alt="The form folded after Start" src="../web/started.png" /></p>
 <h2 id="running-each-block">Running each block</h2>
-<p>Only the next block's ▶ can be pressed. Blocks before it are done, and blocks after it wait their turn. Press ▶ to run it.</p>
+<p>Only the next block's ▶ can be pressed. Blocks before it are done, and blocks after it wait their turn. Press ▶ to run it, or <strong>Skip</strong> to go on without running it, as <code>--step</code>'s <code>[s]kip</code> does.</p>
 <p><img alt="A block's output, under the block" src="../web/output.png" /></p>
 <ul>
 <li>What a block prints shows under it, as it's printed. Lines it writes to stderr are red.</li>
+<li><strong>Copy</strong>, in the corner of a block's output, copies the output as shown, with its stderr lines. Secrets in it are already <code>****</code>.</li>
+<li>A skipped block ends with <code>↷ skipped</code>. <strong>Retry step</strong> asks about it again.</li>
 <li>The block ends with <code>✓ exit 0</code> or <code>✗ exit 1</code> and how long it took.</li>
 <li>Each step heading shows <code>n/total</code>, then ✓ or ✗ once the step is done.</li>
 <li>Placeholders such as <code>&lt;NAME&gt;</code> are filled in once the run starts, in every block, including those the run hasn't reached yet. A value an <code>input</code> block asks for fills in the blocks after it once it's given. Secrets never are.</li>
@@ -1055,6 +1059,7 @@ Ctrl-C to stop
 <p><img alt="The failed banner with Retry step and Start over" src="../web/failed.png" /></p>
 <ul>
 <li><strong>Retry step</strong> runs the step again from its start, once you've fixed the problem.</li>
+<li><strong>Skip step</strong> goes on to the start of the next step. The step the run stopped in stays undone, and its heading shows ↷. Skip step isn't offered when the run stopped in the last step.</li>
 <li><strong>Start over</strong> forgets the stopped run and goes back to the form.</li>
 </ul>
 <p>A run ended with <strong>Stop</strong> gets the same buttons. When a run finishes, <strong>Run again</strong> starts a new one.</p>
