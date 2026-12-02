@@ -112,7 +112,9 @@ def _block(block: Block) -> str:
             inside = (
                 f'<div class="rd-block-head"><span class="rd-lang">{escape(block.language or "")}</span>'
                 '<button type="button" class="rd-play" data-action="block" disabled aria-label="Run this block">▶'
-                f'</button></div>{code}<pre class="rd-output" hidden></pre><p class="rd-footer" hidden></p>'
+                f'</button></div>{code}<div class="rd-output-wrap"><pre class="rd-output" hidden></pre>'
+                '<button type="button" class="rd-copy" data-action="copy" aria-label="Copy this output">Copy</button>'
+                '</div><p class="rd-footer" hidden></p>'
             )
         case "confirm":
             inside = (

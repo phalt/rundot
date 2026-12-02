@@ -39,8 +39,11 @@ function book(main) {
   }
 
   // The prompt a run is waiting on is live only until the next event, so a replayed one that was answered isn't.
+  // Copy answers nothing, so it's never disabled.
   function controls() {
-    for (const el of main.querySelectorAll(".rd-doc button, .rd-doc input, .rd-doc select")) el.disabled = true;
+    for (const el of main.querySelectorAll(".rd-doc button:not(.rd-copy), .rd-doc input, .rd-doc select")) {
+      el.disabled = true;
+    }
     const { live, current, busy } = state;
     const forForm = live?.kind === "start" || (live?.kind === "input" && !fieldIn(current, live.name));
     const formOn = !busy && ((state.ended && !state.pending) || forForm);
@@ -214,6 +217,7 @@ function book(main) {
   });
   main.addEventListener("click", (event) => {
     const action = event.target.closest("button[data-action]")?.dataset.action;
+    if (action === "copy") copy(event.target.closest("button"));
     if (action === "block") answer("block", "y");
     if (action === "done") answer("confirm", "y");
     if (action === "stop") answer("confirm", "n");
@@ -253,6 +257,19 @@ function tabName() {
   } catch {
     return crypto.randomUUID();
   }
+}
+
+// Copy a block's output as shown, stdout and stderr in the order printed. The server has masked every secret in it.
+async function copy(button) {
+  const output = button.parentElement.querySelector(".rd-output");
+  try {
+    await navigator.clipboard.writeText(output.textContent);
+    button.textContent = "Copied";
+  } catch {
+    button.textContent = "Couldn't copy";
+  }
+  clearTimeout(button.rdTimer);
+  button.rdTimer = setTimeout(() => (button.textContent = "Copy"), 1500);
 }
 
 function code(b) {
