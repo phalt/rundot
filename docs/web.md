@@ -38,12 +38,13 @@ Fill in the form and press **Start**. A value that doesn't fit the input's `patt
 
 ## Running each block
 
-Only the next block's ▶ can be pressed. Blocks before it are done, and blocks after it wait their turn. Press ▶ to run it, or **Skip** beside it to skip it and go on to the next block, as `rundot run --step`'s `[s]kip` does. A skipped block says `↷ skipped`, and isn't remembered: **Retry step** asks about it again.
+Only the next block's ▶ can be pressed. Blocks before it are done, and blocks after it wait their turn. Press ▶ to run it, or **Skip** to go on without running it, as `--step`'s `[s]kip` does.
 
 ![A block's output, under the block](web/output.png)
 
 - What a block prints shows under it, as it's printed. Lines it writes to stderr are red.
-- **Copy**, in the corner of a block's output, copies the output as shown, stderr lines included. Secrets are already masked.
+- **Copy**, in the corner of a block's output, copies the output as shown, with its stderr lines. Secrets in it are already `****`.
+- A skipped block ends with `↷ skipped`. **Retry step** asks about it again.
 - The block ends with `✓ exit 0` or `✗ exit 1` and how long it took.
 - Each step heading shows `n/total`, then ✓ or ✗ once the step is done.
 - Placeholders such as `<NAME>` are filled in once the run starts, in every block, including those the run hasn't reached yet. A value an `input` block asks for fills in the blocks after it once it's given. Secrets never are.
@@ -71,7 +72,7 @@ The top of the page says where it stopped:
 ![The failed banner with Retry step and Start over](web/failed.png)
 
 - **Retry step** runs the step again from its start, once you've fixed the problem.
-- **Skip step** leaves the step as it is and carries on from the start of the next one. It's offered unless the run stopped in the last step. The skipped step's heading shows ↷, here and in any later resume of the run.
+- **Skip step** goes on to the start of the next step. The step the run stopped in stays undone, and its heading shows ↷. Skip step isn't offered when the run stopped in the last step.
 - **Start over** forgets the stopped run and goes back to the form.
 
 A run ended with **Stop** gets the same buttons. When a run finishes, **Run again** starts a new one.
