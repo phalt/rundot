@@ -273,8 +273,22 @@ def test_a_run_block_has_its_language_a_disabled_play_button_its_code_an_output_
         '<span class="rd-lang">sh</span>'
         '<button type="button" class="rd-play" data-action="block" disabled aria-label="Run this block">▶</button>'
         '</div><pre><code>echo "Releasing &lt;VERSION&gt;"\n</code></pre>'
-        '<pre class="rd-output" hidden></pre><p class="rd-footer" hidden></p></div>'
+        '<div class="rd-output-wrap"><pre class="rd-output" hidden></pre>'
+        '<button type="button" class="rd-copy" data-action="copy" aria-label="Copy this output">Copy</button></div>'
+        '<p class="rd-footer" hidden></p></div>'
     ) in all_features()
+
+
+def test_every_run_block_has_a_copy_button_by_its_output_and_nothing_else_does():
+    markup = all_features()
+
+    assert markup.count('data-action="copy"') == markup.count('data-kind="run"') == 4
+
+
+def test_the_script_never_disables_copy_so_a_busy_tab_or_an_ended_run_can_still_copy():
+    script = (WEB / "static" / "rundot.js").read_text()
+
+    assert 'main.querySelectorAll(".rd-doc button:not(.rd-copy), .rd-doc input, .rd-doc select")' in script
 
 
 def test_every_run_block_has_a_play_button_and_nothing_else_does():

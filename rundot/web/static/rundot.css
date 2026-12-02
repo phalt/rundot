@@ -192,6 +192,21 @@ summary { cursor: pointer; color: var(--fg-2); }
   overflow: auto;
 }
 .rd-output .rd-stderr { color: var(--red); }
+.rd-output-wrap { position: relative; }
+.rd-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+  color: var(--fg-3);
+  font: 400 12px var(--mono);
+  cursor: pointer;
+}
+.rd-copy:hover { color: var(--fg); border-color: var(--fg-3); }
+.rd-output[hidden] ~ .rd-copy { display: none; }
 .rd-footer { margin: 0; padding: 6px 16px; border-top: 1px solid var(--line); font: 400 12px var(--mono); color: var(--fg-3); }
 .rd-footer.rd-ok { color: var(--accent); }
 .rd-footer.rd-fail { color: var(--red); }
