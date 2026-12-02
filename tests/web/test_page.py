@@ -270,9 +270,10 @@ def test_the_form_has_a_hidden_summary_line_to_fold_into():
 def test_a_run_block_has_its_language_a_disabled_play_button_its_code_an_output_area_and_a_footer():
     assert (
         '<div class="rd-block" data-kind="run" data-line="30" data-lang="sh"><div class="rd-block-head">'
-        '<span class="rd-lang">sh</span>'
+        '<span class="rd-lang">sh</span><span class="rd-block-actions">'
+        '<button type="button" class="rd-skip" data-action="skip" disabled aria-label="Skip this block">Skip</button>'
         '<button type="button" class="rd-play" data-action="block" disabled aria-label="Run this block">▶</button>'
-        '</div><pre><code>echo "Releasing &lt;VERSION&gt;"\n</code></pre>'
+        '</span></div><pre><code>echo "Releasing &lt;VERSION&gt;"\n</code></pre>'
         '<div class="rd-output-wrap"><pre class="rd-output" hidden></pre>'
         '<button type="button" class="rd-copy" data-action="copy" aria-label="Copy this output">Copy</button></div>'
         '<p class="rd-footer" hidden></p></div>'
@@ -291,13 +292,21 @@ def test_the_script_never_disables_copy_so_a_busy_tab_or_an_ended_run_can_still_
     assert 'main.querySelectorAll(".rd-doc button:not(.rd-copy), .rd-doc input, .rd-doc select")' in script
 
 
-def test_every_run_block_has_a_play_button_and_nothing_else_does():
+def test_every_run_block_has_a_play_and_a_skip_button_and_nothing_else_does():
     markup = all_features()
 
-    assert markup.count('data-action="block"') == 4
+    assert markup.count('data-action="block"') == markup.count('data-action="skip"') == 4
     for line in (30, 50, 58, 64):
         block = markup.split(f'data-line="{line}"', 1)[1].split('class="rd-block"', 1)[0]
         assert 'data-action="block"' in block
+        assert 'data-action="skip"' in block
+
+
+def test_the_script_enables_skip_exactly_when_play_is_and_answers_the_block_with_s():
+    script = (WEB / "static" / "rundot.js").read_text()
+
+    assert 'if (live.kind === "block") enable(\'[data-action="block"], [data-action="skip"]\');' in script
+    assert 'if (action === "skip") answer("block", "s");' in script
 
 
 def test_fences_that_arent_rundot_blocks_are_plain_code_with_no_button():

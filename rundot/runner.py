@@ -71,7 +71,7 @@ class BlockStarted:
 
 @dataclass(frozen=True)
 class BlockSkipped:
-    block: Block  # a run block skipped under step_by_step
+    block: Block  # a run block skipped under step_by_step or block_by_block
 
 
 @dataclass(frozen=True)
@@ -113,7 +113,7 @@ Event = (
 )
 
 STEP_QUESTION = "Run this block? [y]es / [s]kip / [q]uit"
-BLOCK_QUESTION = "Run this block? [y/N]"
+BLOCK_QUESTION = "Run this block? [y]es / [s]kip / [N]o"
 
 
 class RunnerError(Exception):
@@ -152,7 +152,8 @@ def run(
     or quit. Quitting aborts the run. step_by_step does nothing under dry, since nothing runs.
 
     With block_by_block, each run block's code is sent and then rundot asks whether to run it, so a front end
-    can run one block at a time. Any answer but y aborts the run there, without running the block. Docstring,
+    can run one block at a time. s skips the block, as step_by_step's does, and any answer but y or s aborts the
+    run there, without running the block. Docstring,
     confirm and input blocks aren't asked about, and like step_by_step it does nothing under dry. With both
     set, block_by_block's question comes first.
 
@@ -368,8 +369,13 @@ def _step(
         sink(BlockStarted(block, text))
         if dry:
             continue
-        if block_by_block and not _yes(prompter.confirm(BLOCK_QUESTION)):
-            return _finish(sink, RunFinished("aborted", time.monotonic() - started, step))
+        if block_by_block:
+            answer = prompter.confirm(BLOCK_QUESTION).strip()
+            if answer == "s":
+                sink(BlockSkipped(block))
+                continue
+            if answer != "y":
+                return _finish(sink, RunFinished("aborted", time.monotonic() - started, step))
         if step_by_step:
             answer = _step_answer(prompter)
             if answer == "s":

@@ -1093,6 +1093,25 @@ def test_block_by_block_aborts_at_a_block_answered_anything_but_y(tmp_path, repl
     assert result.exit_code is None
 
 
+def test_block_by_block_skips_a_block_answered_s_and_carries_on(tmp_path):
+    """s skips the block, as --step's [s]kip does: it's sent as skipped, never run, and the run goes on."""
+    path = write_runbook(tmp_path, THREE_STEPS)
+
+    events, result = run(path, FakePrompter(replies=["y", "y", "s", "y"]), block_by_block=True)
+
+    assert (tmp_path / "built").exists()
+    assert not (tmp_path / "published").exists()
+    assert (tmp_path / "announced").exists()
+    [skipped] = [event for event in events if isinstance(event, runner.BlockSkipped)]
+    assert skipped.block.content == "touch published\n"
+    assert not [e for e in events if isinstance(e, runner.BlockFinished) and e.block == skipped.block]
+    assert result.status == "ok"
+
+
+def test_block_by_blocks_question_offers_yes_skip_and_no():
+    assert runner.BLOCK_QUESTION == "Run this block? [y]es / [s]kip / [N]o"
+
+
 def test_block_by_block_asks_once_the_block_code_has_been_sent(tmp_path):
     """The question comes after BlockStarted, so whatever answers it knows which block, and its line, it's for."""
     path = write_runbook(tmp_path, "## Only\n\n```sh run\ntrue\n```\n")
