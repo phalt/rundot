@@ -26,7 +26,7 @@ from rundot.runbook import Runbook, RunbookError, Step, parse, parse_inputs, rea
 from rundot.state import RunState, StateError, StateRecorder
 from rundot.transcript import Transcript, TranscriptError
 from rundot.validate import Report, validate
-from rundot.web.hub import RunHub, Sink, StartRun
+from rundot.web.hub import How, RunHub, Sink, StartRun
 from rundot.web.server import WebServer
 
 
@@ -541,12 +541,13 @@ _QUIET = Console(quiet=True)
 def _web_start_run(path: Path, interrupted: threading.Event) -> StartRun:
     """How the page runs the book at path: as rundot run would, with the same transcript and saved state.
 
-    resume picks up the run that stopped, as --resume does; otherwise it's forgotten, as --restart does. Anything
+    how is resume to pick up the run that stopped, as --resume does, or skip to pick it up at the start of the step
+    after the one it stopped in, which is saved as skipped. With restart, it's forgotten, as --restart does. Anything
     that stops the run before it starts is a RunnerError, which the page shows. Once interrupted is set, the run
     finishes as interrupted at its next event that isn't a block's output: the running block's end, usually.
     """
 
-    def start_run(prompter: Prompter, show: Sink, resume: bool) -> runner.RunFinished:
+    def start_run(prompter: Prompter, show: Sink, how: How) -> runner.RunFinished:
         cwd = Path.cwd()
         try:
             parsed, backends, report = _validated(path)
@@ -554,9 +555,13 @@ def _web_start_run(path: Path, interrupted: threading.Event) -> StartRun:
                 found = "; ".join(f"line {error.line}: {error.message}" for error in report.errors)
                 raise runner.RunnerError(f"{path.name} can't be run: {found}")
             saved_at = state.state_path(os.environ, path, cwd)
+            resume = how != "restart"
             resuming, confirmed = _resuming(
                 _QUIET, parsed, path, cwd, saved_at, resume=resume, restart=not resume, ask=False
             )
+            if how == "skip":
+                assert resuming is not None  # resume raises if there's nothing to resume
+                resuming, confirmed = _skipping(parsed, resuming), False
             recording, transcript = _recording(parsed, cwd, saved_at, resuming, show)
 
             def sink(event: runner.Event) -> None:
@@ -585,6 +590,14 @@ def _web_start_run(path: Path, interrupted: threading.Event) -> StartRun:
             raise runner.RunnerError(message) from e
 
     return start_run
+
+
+def _skipping(runbook: Runbook, stopped: RunState) -> RunState:
+    """stopped, moved on to the start of the step after the one it stopped in, which is added to its skipped."""
+    if stopped.step + 1 >= len(runbook.steps):
+        name, _ = stopped.steps[stopped.step]
+        raise runner.RunnerError(f'there\'s no step to skip to: "{name}" is the last')
+    return replace(stopped, step=stopped.step + 1, block=0, skipped=(*stopped.skipped, stopped.step))
 
 
 def _resume_info(path: Path) -> str | None:

@@ -5,7 +5,7 @@ import threading
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from rundot import runner
 from rundot.inputs import Input, InputError, Prompter
@@ -13,9 +13,12 @@ from rundot.jsonlines import to_json
 from rundot.runbook import Step
 
 Sink = Callable[[runner.Event], None]
+# How a run starts: from the top, forgetting any run that stopped (Start, Start over and Run again); at the start
+# of the step a stopped run stopped in (Resume and Retry step); or at the start of the step after it (Skip step).
+How = Literal["restart", "resume", "skip"]
 # What the CLI gives the hub to start a run: it wires the transcript, run state and saved inputs, then calls
-# runner.run with the prompter and sink it's given. resume says whether to pick up a run that stopped.
-StartRun = Callable[[Prompter, Sink, bool], object]
+# runner.run with the prompter and sink it's given, starting as how says.
+StartRun = Callable[[Prompter, Sink, How], object]
 # Each subscriber's queue gets events as JSON objects, then None once the hub stops.
 Events = queue.Queue[dict[str, Any] | None]
 # Errors that stop a run before it starts, which the terminal prints and exits 1 for. Anything else is a bug.
@@ -121,7 +124,7 @@ class RunHub:
         with self._lock:
             return self._running()
 
-    def start(self, path: Path, start_run: StartRun, resume: bool, *, tab: str) -> None:
+    def start(self, path: Path, start_run: StartRun, how: How, *, tab: str) -> None:
         """Start a run of the book at path on a new worker thread, with start_run, answered by the tab named tab.
 
         Raises Busy if a run is going, of this book or any other.
@@ -137,7 +140,7 @@ class RunHub:
             self._active = True
             self._tell_others(path.stem)
             self._thread = threading.Thread(
-                target=self._work, args=(start_run, prompter, resume), name=f"rundot run {path.name}", daemon=True
+                target=self._work, args=(start_run, prompter, how), name=f"rundot run {path.name}", daemon=True
             )
             self._thread.start()
 
@@ -200,9 +203,9 @@ class RunHub:
                 events.put(None)
             self._subscribers = []
 
-    def _work(self, start_run: StartRun, prompter: WebPrompter, resume: bool) -> None:
+    def _work(self, start_run: StartRun, prompter: WebPrompter, how: How) -> None:
         try:
-            start_run(prompter, self._sink, resume)
+            start_run(prompter, self._sink, how)
         except KeyboardInterrupt:
             # The runner finishes a run as interrupted once its overview is sent. Before that, while it asks for
             # the frontmatter inputs, Ctrl-C escapes it, so the run is finished here.

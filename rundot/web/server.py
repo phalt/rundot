@@ -21,7 +21,7 @@ from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit
 
 from rundot.library import Book
 from rundot.web import page
-from rundot.web.hub import Busy, RunHub, StartRun, WrongAnswer
+from rundot.web.hub import Busy, How, RunHub, StartRun, WrongAnswer
 
 STATIC = Path(__file__).parent / "static"
 CSP = "default-src 'self'"
@@ -249,12 +249,16 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _run(self, book: Book) -> None:
         body = self._json()
-        resume, tab = body.get("resume"), _tab(body)
-        if not isinstance(resume, bool) or tab is None:
-            raise _Refused(HTTPStatus.BAD_REQUEST, 'a run is {"resume": true or false, "tab": "..."}')
+        resume, skip, tab = body.get("resume"), body.get("skip", False), _tab(body)
+        # Skip step resumes a step later, so it needs resume too.
+        if not isinstance(resume, bool) or not isinstance(skip, bool) or (skip and not resume) or tab is None:
+            raise _Refused(
+                HTTPStatus.BAD_REQUEST, 'a run is {"resume": true or false, "skip": true or false, "tab": "..."}'
+            )
+        how: How = "skip" if skip else "resume" if resume else "restart"
         web = self.server.web
         try:
-            web.hub.start(book.path, web.start_run(book.path), resume, tab=tab)
+            web.hub.start(book.path, web.start_run(book.path), how, tab=tab)
         except Busy as busy:
             body = json.dumps({"busy": busy.path.stem}).encode()
             return self._send(HTTPStatus.CONFLICT, body, "application/json")

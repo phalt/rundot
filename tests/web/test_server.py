@@ -62,7 +62,7 @@ def write(path: Path, text: str) -> Path:
 def starter(path: Path):
     """The CLI's start_run, for the book at path: runs it for real, asking before each block as the web does."""
 
-    def start_run(prompter, sink, resume):
+    def start_run(prompter, sink, how):
         return runner.run(parse(path), load_backends(), sink, prompter, cwd=path.parent, block_by_block=True)
 
     return start_run
@@ -71,10 +71,10 @@ def starter(path: Path):
 class Running:
     """A server running in a thread, and what it was given."""
 
-    def __init__(self, web: WebServer, hub: RunHub, started: list[tuple[Path, bool]]) -> None:
+    def __init__(self, web: WebServer, hub: RunHub, started: list[tuple[Path, str]]) -> None:
         self.web = web
         self.hub = hub
-        self.started = started  # every (path, resume) start_run was made for, in order
+        self.started = started  # every (path, how) start_run was made for, in order
         self.host = f"127.0.0.1:{web.port}"
         self.cookie = f"{web.cookie_name}={web.token}"
 
@@ -146,14 +146,14 @@ def serve(library, static) -> Iterator[Callable[..., Running]]:
         start_run: Callable[[Path], Any] | None = None,
     ) -> Running:
         hub = RunHub()
-        started: list[tuple[Path, bool]] = []
+        started: list[tuple[Path, str]] = []
 
         def make_start_run(path: Path):
             run = (start_run or starter)(path)
 
-            def recorded(prompter, sink, resume):
-                started.append((path, resume))
-                return run(prompter, sink, resume)
+            def recorded(prompter, sink, how):
+                started.append((path, how))
+                return run(prompter, sink, how)
 
             return recorded
 
@@ -737,7 +737,7 @@ def test_a_book_with_a_run_to_resume_gets_the_resume_banner(serve, library):
 
 def test_a_run_that_cant_start_shows_its_error(serve):
     def start_run(path):
-        def broken(prompter, sink, resume):
+        def broken(prompter, sink, how):
             raise runner.RunnerError("line 9: no backend runs 'ruby' blocks")
 
         return broken
@@ -888,18 +888,27 @@ def test_a_run_from_no_tab_is_400(serve, body):
     assert running.hub.running is None
 
 
-@pytest.mark.parametrize("resume", [False, True])
-def test_run_starts_the_book_through_start_run(serve, library, resume):
-    """Start and Start over send resume false, and Resume and Retry step send true."""
+@pytest.mark.parametrize(
+    ("run", "how"),
+    [
+        ({"resume": False}, "restart"),
+        ({"resume": True}, "resume"),
+        ({"resume": False, "skip": False}, "restart"),
+        ({"resume": True, "skip": False}, "resume"),
+        ({"resume": True, "skip": True}, "skip"),
+    ],
+)
+def test_run_starts_the_book_through_start_run(serve, library, run, how):
+    """Start and Start over send resume false, Resume and Retry step send true, and Skip step sends skip too."""
     running = serve()
 
-    response, body = running.post("/book/hello/run", {"resume": resume})
+    response, body = running.post("/book/hello/run", run)
 
     assert response.status == 204
     assert body == b""
     assert running.hub.running == library / "hello.md"
     until(sse(running.open("GET", f"/book/hello/events?tab={TAB}")), "prompt")
-    assert running.started == [(library / "hello.md", resume)]
+    assert running.started == [(library / "hello.md", how)]
 
 
 def test_run_while_another_run_is_going_is_409_naming_the_busy_book(serve, library):
@@ -929,7 +938,18 @@ def test_a_book_can_run_again_once_its_run_has_finished(serve, library):
     assert until(events, "prompt")[-1]["kind"] == "start"
 
 
-@pytest.mark.parametrize("body", ['{"resume": "yes"}', "{}", '{"resume": 1}', "nope"])
+@pytest.mark.parametrize(
+    "body",
+    [
+        '{"resume": "yes"}',
+        "{}",
+        '{"resume": 1}',
+        "nope",
+        '{"resume": true, "skip": "yes"}',
+        '{"resume": true, "skip": 1}',
+        '{"resume": false, "skip": true}',
+    ],
+)
 def test_a_run_request_that_isnt_resume_true_or_false_is_400(serve, body):
     running = serve()
 

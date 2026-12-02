@@ -16,6 +16,7 @@ function book(main) {
   const steps = [...main.querySelectorAll(".rd-doc h2[data-step]")];
   const written = new Map([...blocks].map(([line, b]) => [line, code(b)?.textContent])); // code as written
   const banner = (name) => main.querySelector(`[data-banner="${name}"]`);
+  const skipStep = banner("failed").querySelector('[data-action="skip-step"]');
   const tab = tabName();
   let state; // reset on every connect, and when a new run starts
 
@@ -64,6 +65,7 @@ function book(main) {
       summary.hidden = false;
       state.resuming = e.resuming_at !== null;
       steps.slice(0, e.resuming_at ?? 0).forEach((s) => mark(s, "✓"));
+      for (const index of e.skipped_steps ?? []) skipped(index);
       fill(e.blocks);
     },
     step_started(e) {
@@ -107,6 +109,8 @@ function book(main) {
         return show("finished", `Finished in ${e.duration.toFixed(1)}s.`);
       }
       if (state.step) mark(state.step, "✗");
+      // Skip step resumes at the next step, so there has to be one.
+      skipStep.hidden = !(e.step && state.step && steps.indexOf(state.step) < steps.length - 1);
       const where = e.step ? ` at “${e.step}”` : "";
       const why = {
         failed: e.exit_code == null ? `The run failed${where}.` : `A block failed${where}, with exit ${e.exit_code}.`,
@@ -140,6 +144,19 @@ function book(main) {
     for (const [line, text] of Object.entries(filled)) {
       const b = blocks.get(line);
       if (b && code(b)) code(b).textContent = text;
+    }
+  }
+
+  // A step a run skipped with Skip step: its heading and its run blocks say so, rather than that they were done.
+  function skipped(index) {
+    const heading = steps[index];
+    if (!heading) return;
+    mark(heading, "↷");
+    const next = steps[index + 1];
+    for (const [, b] of blocks) {
+      const after = heading.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
+      const before = !next || next.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING;
+      if (after && before && b.dataset.kind === "run") footer(b, "↷ skipped", "");
     }
   }
 
@@ -196,11 +213,11 @@ function book(main) {
     return post("/answer", { kind, value });
   }
 
-  function run(resume) {
+  function run(resume, skip = false) {
     Object.assign(state, { starting: true, pending: true });
     for (const name of ["resume", "error", "failed", "finished"]) banner(name).hidden = true;
     controls();
-    return post("/run", { resume });
+    return post("/run", { resume, skip });
   }
 
   form.addEventListener("submit", (event) => {
@@ -224,6 +241,7 @@ function book(main) {
     if (action === "stop") answer("confirm", "n");
     if (action === "resume") run(true);
     if (action === "restart") run(false);
+    if (action === "skip-step") run(true, true);
   });
 
   const events = new EventSource(`${base}/events?tab=${encodeURIComponent(tab)}`);

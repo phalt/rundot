@@ -2,7 +2,11 @@
 
 ## 0.8.1
 
-- In [`rundot web`](https://docs.rundot.dev/web/#running-each-block), **Copy** copies a block's output, and **Skip** skips a block
+`rundot web` can copy a block's output and skip blocks and steps.
+
+- [**Copy**](https://docs.rundot.dev/web/#running-each-block) copies a block's output
+- [**Skip**](https://docs.rundot.dev/web/#running-each-block) skips the block waiting for ▶
+- [**Skip step**](https://docs.rundot.dev/web/#when-a-block-fails) carries a stopped run on from the next step. Skipped steps are kept in the [saved state](https://docs.rundot.dev/runbook-format/#resuming-a-run), listed on a transcript's resume line, and in [`--json`](https://docs.rundot.dev/cli/#-json)'s `overview` as `skipped_steps`
 ## 0.8.0
 
 `rundot web` opens a runbook in your browser and runs it one block at a time, with the same inputs, secrets, transcript and saved state as `rundot run`.
