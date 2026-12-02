@@ -1733,6 +1733,26 @@ def test_run_starts_at_a_later_step_without_sending_or_running_earlier_ones(tmp_
     assert overview.run_blocks == 1
 
 
+def test_run_passes_the_skipped_steps_through_to_its_overview(tmp_path, resume_env):
+    """The runner doesn't act on skipped: the steps were skipped by resuming after them. It only says which."""
+    path = write_runbook(tmp_path, RESUME_RUNBOOK)
+
+    events, result = run(path, start=(2, 0), saved={"VERSION": "3", "PR": "7"}, skipped=(1,))
+
+    assert result.status == "ok"
+    assert isinstance(events[0], runner.Overview)
+    assert events[0].skipped == (1,)
+
+
+def test_a_runs_overview_has_no_skipped_steps_by_default(tmp_path, resume_env):
+    path = write_runbook(tmp_path, RESUME_RUNBOOK)
+
+    events, _ = run(path, start=(2, 0), saved={"VERSION": "3", "PR": "7"})
+
+    assert isinstance(events[0], runner.Overview)
+    assert events[0].skipped == ()
+
+
 def test_run_starts_at_a_later_block_in_the_start_step(tmp_path, resume_env):
     """Blocks before start in its step aren't sent or run, and only the run blocks that will run are counted."""
     path = write_runbook(tmp_path, RESUME_RUNBOOK)

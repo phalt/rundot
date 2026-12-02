@@ -157,6 +157,7 @@ def test_a_saved_state_is_the_documented_json(tmp_path):
         "steps": [{"name": "Run the tests", "hash": "9f2c"}, {"name": "Publish", "hash": "e5d1"}],
         "inputs": {"VERSION": "1.2.0"},
         "exit_code": None,
+        "skipped": [],
     }
 
 
@@ -348,7 +349,7 @@ class Prompter:
         return reply
 
 
-def record(tmp_path, monkeypatch, prompter=None, *, text=RUNBOOK, saved=None, **options):
+def record(tmp_path, monkeypatch, prompter=None, *, text=RUNBOOK, saved=None, skipped=(), **options):
     """Run the runbook with a StateRecorder listening, returning the state path, the events and the result."""
     path = tmp_path / "project" / "RELEASING.md"
     path.parent.mkdir(exist_ok=True)
@@ -360,7 +361,9 @@ def record(tmp_path, monkeypatch, prompter=None, *, text=RUNBOOK, saved=None, **
     for name in ("PR", "OTP"):  # FAIL is left as the test set it
         monkeypatch.delenv(name, raising=False)
     runbook = parse(path)
-    recorder = state.StateRecorder(saved_at, runbook, path.parent, clock=lambda: STARTED, saved=saved or {})
+    recorder = state.StateRecorder(
+        saved_at, runbook, path.parent, clock=lambda: STARTED, saved=saved or {}, skipped=skipped
+    )
     events: list[runner.Event] = []
 
     def sink(event: runner.Event) -> None:
@@ -583,6 +586,57 @@ def test_a_state_with_an_exit_code_that_is_not_an_int_warns_and_loads_as_none(tm
 
     assert state.RunState.load(path, warn=warnings.append) is None
     assert warnings
+
+
+def test_a_saved_state_keeps_the_steps_skipped(tmp_path):
+    """So a resumed run can show which steps were skipped, not done."""
+    path = tmp_path / "key.json"
+
+    a_state(skipped=(0, 2)).save(path)
+
+    assert json.loads(path.read_text())["skipped"] == [0, 2]
+    assert state.RunState.load(path, warn=pytest.fail) == a_state(skipped=(0, 2))
+
+
+def test_a_saved_state_without_skipped_loads_with_none_skipped(tmp_path):
+    """A 0.8.0 state file has no skipped, so it's optional, and the version is unchanged."""
+    path = tmp_path / "key.json"
+    data = documented()
+    del data["skipped"]
+    path.write_text(json.dumps(data))
+
+    loaded = state.RunState.load(path, warn=pytest.fail)
+
+    assert loaded is not None and loaded.skipped == ()
+
+
+@pytest.mark.parametrize("skipped", [None, "1", [True], ["1"], [-1], [1.5]])
+def test_a_state_with_skipped_that_is_not_a_list_of_step_indices_warns_and_loads_as_none(tmp_path, skipped):
+    path = tmp_path / "key.json"
+    path.write_text(json.dumps(documented() | {"skipped": skipped}))
+    warnings: list[str] = []
+
+    assert state.RunState.load(path, warn=warnings.append) is None
+    assert warnings
+
+
+def test_recorder_carries_the_skipped_steps_into_every_save(tmp_path, monkeypatch):
+    monkeypatch.setenv("FAIL", "1")
+    saved_at, _, result = record(
+        tmp_path, monkeypatch, start=(2, 0), saved={"PR": "42"}, skipped=(1,), prompter=Prompter(["123456"])
+    )
+
+    assert result.status == "failed"
+    saved = state.RunState.load(saved_at, warn=pytest.fail)
+    assert saved is not None and saved.skipped == (1,)
+
+
+def test_recorder_saves_none_skipped_by_default(tmp_path, monkeypatch):
+    monkeypatch.setenv("FAIL", "1")
+    saved_at, _, _ = record(tmp_path, monkeypatch)
+
+    saved = state.RunState.load(saved_at, warn=pytest.fail)
+    assert saved is not None and saved.skipped == ()
 
 
 def test_recorder_saves_the_exit_code_of_a_failed_run(tmp_path, monkeypatch):

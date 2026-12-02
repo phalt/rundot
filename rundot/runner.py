@@ -23,6 +23,7 @@ class Overview:
     directory: Path  # where blocks run, so it's seen before anything starts
     resuming_at: int | None = None  # the index of the step a resumed run starts at; None for a run from the start
     blocks: tuple[tuple[int, str], ...] = ()  # (line, text) of every block shown as text, filled in as at Start
+    skipped: tuple[int, ...] = ()  # the index of each step a resumed run skipped, rather than did
 
 
 @dataclass(frozen=True)
@@ -134,6 +135,7 @@ def run(
     saved: Mapping[str, str] = {},
     ask_to_start: bool = True,
     confirmed: bool = False,
+    skipped: tuple[int, ...] = (),
 ) -> RunFinished:
     """Collect the runbook's inputs, ask to start, then go through each step's blocks in order.
 
@@ -173,7 +175,8 @@ def run(
     blocks before start are still collected, with the frontmatter inputs and without being sent, so later
     blocks have their values. saved holds plain values from the last run, used when the environment doesn't
     set an input and before asking. Secrets are never taken from it. With ask_to_start off, the run starts
-    without asking Start?.
+    without asking Start?. skipped is the index of each step before start that was skipped rather than done,
+    which is only passed on in the overview.
     """
     resuming = start is not None
     start_step, start_block = start = start or (0, 0)
@@ -196,10 +199,10 @@ def run(
     values = collect(runbook.inputs, os.environ, prompter, skip_secrets=dry, saved=saved)
     secrets = [values[input.name] for input in runbook.inputs if input.secret and not dry]
     plain = {input.name: values[input.name] for input in runbook.inputs if not input.secret}
-    skipped = _before(runbook.steps, start)
+    before = _before(runbook.steps, start)
     # Input blocks the run starts after won't be reached, but later blocks may still use their values. A dry
     # run never collects input blocks, since their values may not exist yet.
-    for block in [] if dry else skipped:
+    for block in [] if dry else before:
         if block.input is not None:
             value = collect([block.input], os.environ, prompter, saved=saved)[block.input.name]
             values[block.input.name] = value
@@ -212,11 +215,11 @@ def run(
     shown = tuple((input.name, MASK if input.secret else values[input.name]) for input in runbook.inputs)
     # Steps keep their blocks as written, so blocks still run as written; only the names sent are masked.
     steps = tuple(replace(step, name=mask(step.name, secrets)) for step in runbook.steps)
-    to_run = len(run_blocks) - len([block for block in skipped if block.kind == "run"])
+    to_run = len(run_blocks) - len([block for block in before if block.kind == "run"])
     resuming_at = start_step if resuming else None
     title = mask(runbook.title or runbook.path.name, secrets)
     filled = _filled(runbook, plain, secrets)
-    sink(Overview(title, steps, to_run, shown, cwd, resuming_at, filled))
+    sink(Overview(title, steps, to_run, shown, cwd, resuming_at, filled, skipped))
     try:
         if not dry and ask_to_start and not _yes(prompter.confirm("Start? [y/N]")):
             return _finish(sink, RunFinished("aborted", 0.0))

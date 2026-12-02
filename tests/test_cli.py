@@ -2376,6 +2376,20 @@ def test_a_run_stopped_for_human_input_in_a_changed_step_resumes_at_its_first_bl
     assert printed(result.output) == ["first, changed", "after the confirm"]
 
 
+def test_a_resumed_run_keeps_the_steps_an_earlier_run_skipped(runner, resume_runbook, started_in, monkeypatch):
+    """A step skipped in rundot web stays skipped when the run is resumed in the terminal and stops again."""
+    write_state(resume_runbook, started_in, skipped=(1,))
+    monkeypatch.setenv("PUBLISH_TOKEN", "s3cret")
+
+    result = runner.invoke(cli.cli, ["run", str(resume_runbook), "--resume", "--json"], input="y\n")
+
+    assert result.exit_code == 1, result.output
+    overview = json.loads(result.stdout.splitlines()[0])
+    assert overview["skipped_steps"] == [1]
+    stopped = saved_state(resume_runbook, started_in)
+    assert stopped is not None and stopped.step == 2 and stopped.skipped == (1,)
+
+
 def test_a_resumed_runs_transcript_says_where_it_resumed_from(runner, resume_runbook, started_in):
     text = resume_runbook.read_text().replace("---\n\n#", "output_path: run.log\n---\n\n#", 1)
     resume_runbook.write_text(text)
