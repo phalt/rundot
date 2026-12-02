@@ -560,7 +560,10 @@ def _web_start_run(path: Path, interrupted: threading.Event) -> StartRun:
                 _QUIET, parsed, path, cwd, saved_at, resume=resume, restart=not resume, ask=False
             )
             if how == "skip":
-                assert resuming is not None  # resume raises if there's nothing to resume
+                if resuming is None:  # the book is now shorter than the stopped run, which _resuming forgot
+                    raise runner.RunnerError(
+                        f"{path.name} now has fewer steps than its last run, so it can't skip a step. Start it over."
+                    )
                 resuming, confirmed = _skipping(parsed, resuming), False
             recording, transcript = _recording(parsed, cwd, saved_at, resuming, show)
 

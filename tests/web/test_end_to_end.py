@@ -244,6 +244,84 @@ def test_skip_step_with_no_stopped_run_says_theres_nothing_to_resume(serve, tmp_
     assert not (started_in / "count").exists()
 
 
+def test_skipping_two_steps_in_a_row_keeps_both(serve, tmp_path, started_in):
+    path = write(tmp_path, SKIPPABLE + "\n    ## Last\n\n    ```sh run\n    echo last\n    ```\n")
+    run(serve(path))
+    assert finished(run(serve(path), skip=True))["status"] == "failed"  # After fails too
+
+    events = run(serve(path), skip=True)
+
+    assert events[0]["skipped_steps"] == [1, 2]
+    assert [e["name"] for e in events if e["event"] == "step_started"] == ["Last"]
+    assert finished(events)["status"] == "ok"
+
+
+# Stops for human input at Release notes' confirm, its second block, under --no-input.
+NOTES = """\
+    ---
+    title: Notes
+    ---
+
+    ## Build
+
+    ```sh run
+    echo built
+    ```
+
+    ## Release notes
+
+    ```sh run
+    echo drafting
+    ```
+
+    ```confirm
+    Publish the release notes.
+    ```
+
+    ## Announce
+
+    ```confirm
+    Post in the channel.
+    ```
+
+    ```sh run
+    echo announced
+    ```
+    """
+
+
+def test_skip_step_from_a_confirm_part_way_through_a_step_starts_the_next_step_from_its_top(
+    serve, runner, tmp_path, started_in
+):
+    """The confirm a run stopped at counts as done only on Resume. Skip step asks the next step's confirm."""
+    path = write(tmp_path, NOTES)
+    result = runner.invoke(cli.cli, ["run", str(path), "--no-input"])
+    assert result.exit_code == cli.NEEDS_HUMAN_INPUT, result.output
+    assert (saved(path, started_in)["step"], saved(path, started_in)["block"]) == (1, 1)
+
+    events = run(serve(path), skip=True)
+
+    assert events[0]["resuming_at"] == 2
+    assert [e["kind"] for e in events if e["event"] == "prompt"] == ["start", "confirm", "block"]
+    assert [e["text"] for e in events if e["event"] == "output"] == ["announced"]
+    assert finished(events)["status"] == "ok"
+
+
+def test_skip_step_after_the_book_lost_a_step_says_why_and_runs_nothing(serve, tmp_path, started_in):
+    """A book shorter than its stopped run can't be resumed, so there's no step after the stopped one to go to."""
+    path = write(tmp_path, SKIPPABLE)
+    assert finished(run(serve(path)))["status"] == "failed"
+    path.write_text(path.read_text().split("## After")[0])
+
+    events = run(serve(path), skip=True)
+
+    assert [e["message"] for e in events if e["event"] == "error"] == [
+        "runbook.md now has fewer steps than its last run, so it can't skip a step. Start it over."
+    ]
+    assert finished(events)["status"] == "failed"
+    assert (started_in / "count").read_text() == "once\n"
+
+
 def test_a_run_that_failed_in_the_web_resumes_with_rundot_run(serve, runner, tmp_path, started_in):
     path = write(tmp_path, FAILS)
     served = serve(path)

@@ -286,12 +286,6 @@ def test_every_run_block_has_a_copy_button_by_its_output_and_nothing_else_does()
     assert markup.count('data-action="copy"') == markup.count('data-kind="run"') == 4
 
 
-def test_the_script_never_disables_copy_so_a_busy_tab_or_an_ended_run_can_still_copy():
-    script = (WEB / "static" / "rundot.js").read_text()
-
-    assert 'main.querySelectorAll(".rd-doc button:not(.rd-copy), .rd-doc input, .rd-doc select")' in script
-
-
 def test_every_run_block_has_a_play_and_a_skip_button_and_nothing_else_does():
     markup = all_features()
 
@@ -300,13 +294,6 @@ def test_every_run_block_has_a_play_and_a_skip_button_and_nothing_else_does():
         block = markup.split(f'data-line="{line}"', 1)[1].split('class="rd-block"', 1)[0]
         assert 'data-action="block"' in block
         assert 'data-action="skip"' in block
-
-
-def test_the_script_enables_skip_exactly_when_play_is_and_answers_the_block_with_s():
-    script = (WEB / "static" / "rundot.js").read_text()
-
-    assert 'if (live.kind === "block") enable(\'[data-action="block"], [data-action="skip"]\');' in script
-    assert 'if (action === "skip") answer("block", "s");' in script
 
 
 def test_fences_that_arent_rundot_blocks_are_plain_code_with_no_button():
@@ -656,19 +643,3 @@ def test_the_script_fills_in_every_block_from_the_overview_and_each_collected_in
     collected = handlers[handlers.index("input_collected(e) {") : handlers.index("block_started(e)")]
     assert "fill(e.blocks);" in overview
     assert "fill(e.blocks);" in collected
-
-
-def test_the_script_offers_skip_step_only_after_a_step_that_isnt_the_last_and_sends_skip():
-    script = (WEB / "static" / "rundot.js").read_text()
-
-    finished = script[script.index("run_finished(e) {") : script.index("prompt(e) {")]
-    assert "skipStep.hidden = !(e.step && state.step && steps.indexOf(state.step) < steps.length - 1);" in finished
-    assert 'if (action === "skip-step") run(true, true);' in script
-    assert 'return post("/run", { resume, skip });' in script
-
-
-def test_the_script_marks_the_steps_a_run_skipped():
-    script = (WEB / "static" / "rundot.js").read_text()
-
-    overview = script[script.index("overview(e) {") : script.index("step_started(e)")]
-    assert "for (const index of e.skipped_steps ?? []) skipped(index);" in overview

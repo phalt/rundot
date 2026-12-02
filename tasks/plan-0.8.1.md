@@ -33,6 +33,8 @@ In Chromium, on `examples/hello.md` and a runbook with a failing middle step:
 - [ ] Skip step shows on the failed banner, not when the last step failed, and the run carries on at the next step
 - [ ] The skipped step's heading shows `↷` after Skip step, after a reload, and after a later Retry step
 - [ ] `rundot run --resume` in the terminal resumes past a step skipped in the browser
+- [ ] Skip step past an input block the run never reached enables that block's field, and the run finishes once it's answered
+- [ ] A skipped step's run blocks say `↷ step skipped`
 
 ## Risks
 
