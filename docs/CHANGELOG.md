@@ -1,5 +1,11 @@
 # Change log
 
+## 0.9.0
+
+A runbook can style its page in `rundot web` with its own stylesheet, named by the new `css` frontmatter key.
+
+- [Your own styles](https://docs.rundot.dev/runbook-format/#your-own-styles)
+
 ## 0.8.2
 
 In `rundot web`, a run block's ▶ shows a spinner while the block runs.

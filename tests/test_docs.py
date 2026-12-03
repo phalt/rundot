@@ -15,7 +15,7 @@ from markdown_it import MarkdownIt
 from rundot import backends, cli
 from rundot.backends import Backend, Problem, load_backends
 from rundot.runbook import parse
-from rundot.validate import validate
+from rundot.validate import CORE_KEYS, validate
 from tests.output import overview, printed
 from tests.test_jsonlines import EXAMPLES
 
@@ -74,11 +74,29 @@ def test_the_runbook_format_frontmatter_example_is_valid(tmp_path, without_shell
         r"^```yaml\n(---\n.*?---\n)```$", (DOCS / "runbook-format.md").read_text(), re.MULTILINE | re.DOTALL
     )
     body = '\n## Release\n\n```sh run\necho "<VERSION>" "$PUBLISH_TOKEN"\n```\n\n```python run\nprint("ok")\n```\n'
+    # The stylesheet it names has to be next to the runbook.
+    (tmp_path / re.findall(r"^css: (\S+)", frontmatter, re.MULTILINE)[0]).write_text("")
 
     findings = check_example(frontmatter + body, tmp_path)
 
+    assert sorted(re.findall(r"^(\w+):", frontmatter, re.MULTILINE)) == sorted(CORE_KEYS)
+
     # The example sets python: uv run python, which is a real command wherever these tests run with uv.
     assert findings == []
+
+
+def test_every_class_and_variable_the_styles_section_names_is_in_rundots_stylesheet():
+    """So a runbook's stylesheet can't be pointed at a name rundot doesn't use, or no longer uses."""
+    page = (DOCS / "runbook-format.md").read_text()
+    section = page[page.index("### Your own styles") : page.index("### Diagrams")]
+    stylesheet = (ROOT / "rundot" / "web" / "static" / "rundot.css").read_text()
+    names = set(re.findall(r"`[^`]*`", section))
+    classes = {name for code in names for name in re.findall(r"\.rd-[\w-]+", code)}
+    variables = {name for code in names for name in re.findall(r"--[\w-]+", code)}
+
+    assert len(classes) >= 10 and len(variables) >= 5
+    assert sorted(name for name in classes if not re.search(rf"\{name}\b(?!-)", stylesheet)) == []
+    assert sorted(name for name in variables if f"{name}:" not in stylesheet) == []
 
 
 def test_the_changelog_in_the_docs_matches_the_one_at_the_root():
