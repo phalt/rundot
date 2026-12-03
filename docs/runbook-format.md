@@ -14,6 +14,7 @@ title: Release my-package                    # required
 description: Release a new version.          # optional
 output_path: logs/release-<VERSION>.md       # optional
 python: uv run python                        # optional
+css: release.css                             # optional
 step: true                                   # optional, default false
 inputs:                                      # optional
   - name: VERSION                            # required
@@ -31,6 +32,7 @@ inputs:                                      # optional
 | `description` | What it's for, shown by [`rundot library`](cli.md#rundot-library). |
 | `output_path` | Where to keep a [transcript](#transcript) of each run. |
 | `python` | The command that runs [Python blocks](#python-blocks). |
+| `css` | A stylesheet for the runbook's page in [`rundot web`](web.md). See [Your own styles](#your-own-styles). |
 | `step` | `true` to ask before each `run` block, as [`--step`](cli.md#-step) does, without having to pass it. `--no-step` turns it off for one run. |
 | `inputs` | Values to ask for. See [Inputs](#inputs). |
 
@@ -255,6 +257,62 @@ The old release script skipped it, and 1.1.0 shipped without a changelog.
 ```
 
 Images with a relative path are served from the runbook's folder. A path that leaves it isn't served.
+
+### Your own styles
+
+Set `css` to style the runbook's page with a stylesheet of your own. For example, give your production runbooks a red title:
+
+```yaml
+css: prod.css
+```
+
+```css
+.rd-title { color: #f87171; }
+```
+
+- The path is relative to the runbook, and must stay inside its folder. `check` reports a `css` that is absolute, has a `..`, doesn't end in `.css`, or isn't there. As with any other `check` error, `rundot run` and `rundot web` then won't start the runbook.
+- The page loads it after rundot's own stylesheet, so your rule wins over rundot's when the two are equally specific.
+- It can use fonts and images from the runbook's folder with a relative `url()`. It can't load anything from the internet, because the page's [Content-Security-Policy](web.md#security) only allows files from `rundot web` itself.
+- `rundot run` doesn't use the stylesheet.
+
+The page's colours and fonts are CSS variables, so a few lines can restyle the whole page:
+
+```css
+:root {
+  --accent: #f59e0b;
+  --sans: Georgia, serif;
+}
+```
+
+| Variable | What it sets |
+|---|---|
+| `--bg`, `--bg-2` | The page's background, and the header's |
+| `--panel` | The background of blocks, code and the inputs form |
+| `--fg`, `--fg-2`, `--fg-3` | Text, then quieter text such as the description, then the quietest, such as labels |
+| `--line`, `--line-2` | Borders |
+| `--accent` | Links, ▶ and ✓ |
+| `--blue` | Step counts, and the border of the block the run is waiting on |
+| `--amber` | The label on confirm blocks, and the banner for a run you can resume |
+| `--red` | Failures and errors |
+| `--sans`, `--mono` | The fonts for text and for code |
+
+Your rules can use these classes:
+
+| Class | What it is |
+|---|---|
+| `.rd-header` | The band at the top, with the wordmark and **← Library** |
+| `.rd-title` | The runbook's `title` |
+| `.rd-description` | Its `description` |
+| `.rd-inputs` | The inputs form, with an `.rd-field` for each input |
+| `.rd-banner` | The banner that says a run stopped, failed or finished |
+| `.rd-doc` | The runbook's body. Its headings, tables and code are plain HTML inside it. |
+| `.rd-step-name`, `.rd-step-count`, `.rd-step-mark` | A step heading's name, its `n/total`, and its ✓ or ✗ |
+| `.rd-block` | A block. Its `data-kind` is `run`, `confirm`, `docstring` or `input`, and a run block has `data-lang` too. |
+| `.rd-active` | On the block the run is waiting on |
+| `.rd-play`, `.rd-skip`, `.rd-copy` | A run block's ▶, **Skip** and **Copy** buttons |
+| `.rd-output` | A run block's output. Each line it wrote to stderr is an `.rd-stderr`. |
+| `.rd-footer` | The line under a run block that says how it ended, with `.rd-ok` or `.rd-fail` |
+| `.rd-page-footer` | The links at the foot of the page |
 
 ### Diagrams
 
