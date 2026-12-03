@@ -580,7 +580,7 @@ def test_pele_names_no_url_but_xml_namespaces():
 
 
 def test_start_shows_a_spinner_while_its_run_is_starting():
-    """From the click until the form folds away, or hands back an input to fix, Start spins instead of its label."""
+    """From the click until the run ends or hands back an input to fix, Start spins instead of its label."""
     script = (WEB / "static" / "rundot.js").read_text()
     css = (WEB / "static" / "rundot.css").read_text()
 

@@ -51,7 +51,8 @@ function book(main) {
     const forForm = live?.kind === "start" || (field !== null && form.contains(field));
     const formOn = !busy && ((state.ended && !state.pending) || forForm);
     for (const el of form.elements) el.disabled = !formOn;
-    // Start spins from the click until its run folds the form away, or hands it back with an input to fix.
+    // Start spins from the click until its run ends or hands the form back with an input to fix. Once the run folds
+    // the form away, nobody sees it.
     const going = !formOn && (state.pending || (state.starting && !state.ended));
     start.classList.toggle("rd-going", going);
     start.setAttribute("aria-busy", String(going));
