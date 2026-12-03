@@ -76,7 +76,7 @@ def _frontmatter(runbook: Runbook) -> Iterator[Finding]:
     frontmatter, lines = runbook.frontmatter, runbook.lines
     if "title" not in frontmatter:
         yield Finding(1, "title is required")
-    for key in ("title", "description", "output_path", "python", "css"):
+    for key in ("title", "description", "output_path", "python"):
         if key in frontmatter and not isinstance(frontmatter[key], str):
             yield Finding(lines.get(key, 1), f"{key} must be a string")
     if "step" in frontmatter and not isinstance(frontmatter["step"], bool):
@@ -100,16 +100,24 @@ def _frontmatter(runbook: Runbook) -> Iterator[Finding]:
 
 
 def _css(runbook: Runbook) -> Iterator[Finding]:
-    """The page's stylesheet must be a .css file inside the runbook's folder, where rundot web serves it from."""
-    if runbook.css is None:
+    """The page's stylesheet must be a .css file inside the runbook's folder, where rundot web serves it from.
+
+    Only rundot web's page uses it, so a broken one is a warning: the runbook still runs, unstyled.
+    """
+    if "css" not in runbook.frontmatter:
         return
-    line = runbook.lines.get("css", 1)
-    if Path(runbook.css).is_absolute() or ".." in Path(runbook.css).parts:
-        yield Finding(line, "css must be a path relative to the runbook's folder, with no ..")
-    elif not runbook.css.endswith(".css"):
-        yield Finding(line, "css must end in .css")
-    elif not (runbook.path.parent / runbook.css).is_file():
-        yield Finding(line, f"css {runbook.css!r} isn't a file in the runbook's folder")
+    css, line = runbook.frontmatter["css"], runbook.lines.get("css", 1)
+    if not isinstance(css, str):
+        problem = "css must be a string"
+    elif Path(css).is_absolute() or ".." in Path(css).parts:
+        problem = "css must be a path relative to the runbook's folder, with no .."
+    elif not css.endswith(".css"):
+        problem = "css must end in .css"
+    elif not (runbook.path.parent / css).is_file():
+        problem = f"css {css!r} isn't a file in the runbook's folder"
+    else:
+        return
+    yield Finding(line, problem, warning=True)
 
 
 def _uses_python(runbook: Runbook) -> bool:

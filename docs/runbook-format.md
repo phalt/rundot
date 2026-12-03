@@ -270,7 +270,7 @@ css: prod.css
 .rd-title { color: #f87171; }
 ```
 
-- The path is relative to the runbook, and must stay inside its folder. `check` reports a `css` that is absolute, has a `..`, doesn't end in `.css`, or isn't there. As with any other `check` error, `rundot run` and `rundot web` then won't start the runbook.
+- The path is relative to the runbook, and must stay inside its folder. `check` warns about a `css` that is absolute, has a `..`, doesn't end in `.css`, or isn't there. It's only a warning: the runbook still runs, and its page is unstyled.
 - The page loads it after rundot's own stylesheet, so your rule wins over rundot's when the two are equally specific.
 - It can use fonts and images from the runbook's folder with a relative `url()`. It can't load anything from the internet, because the page's [Content-Security-Policy](web.md#security) only allows files from `rundot web` itself.
 - `rundot run` doesn't use the stylesheet.

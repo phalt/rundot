@@ -33,4 +33,4 @@ In Chromium, on `tests/runbooks/css-example.md`:
 ## Risks
 
 - **Class names become an interface.** Once the docs list them, renaming one breaks someone's stylesheet. The CHANGELOG says when one changes.
-- **A missing stylesheet stops `rundot run` too.** It's a `check` error, and `rundot run` checks first, so a runbook copied without its stylesheet doesn't run in the terminal either. The error says which file is missing.
+- **A missing stylesheet goes unnoticed in the browser.** It's a `check` warning, so a runbook copied without its stylesheet still runs, unstyled. `rundot run` and `check` print the warning, naming the file.

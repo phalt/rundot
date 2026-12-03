@@ -23,13 +23,13 @@ Every task is done test-first, in red-green slices, and also clears the standing
 
 ## Task 2: Check `css`
 
-**Description:** `css` joins `CORE_KEYS`, so it isn't an unknown key. `check` reports, on its line, a `css` that isn't a string, is absolute or has a `..` part, doesn't end in `.css`, or isn't a file relative to the runbook.
+**Description:** `css` joins `CORE_KEYS`, so it isn't an unknown key. `check` warns, on its line, about a `css` that isn't a string, is absolute or has a `..` part, doesn't end in `.css`, or isn't a file relative to the runbook.
 
 **Acceptance criteria:**
-- [ ] Each error has a broken fixture in `tests/runbooks/broken/` with exactly that one error
-- [ ] Only the first error that applies is reported
+- [ ] Each warning has a fixture in `tests/runbooks/css-warnings/` with exactly that one warning, and the runbook is still ok to run
+- [ ] Only the first warning that applies is reported
 - [ ] A `css` naming a file in the runbook's folder, or in a folder inside it, has no findings
-- [ ] `rundot run` runs a runbook with `css` as it would without it
+- [ ] `rundot run` runs a runbook with `css` as it would without it, and runs one whose `css` is missing after printing the warning
 
 **Files likely touched:** `rundot/validate.py`, `tests/test_validate.py`, `tests/test_cli.py`, `tests/runbooks/`
 
