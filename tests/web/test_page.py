@@ -76,6 +76,38 @@ def test_every_page_loads_the_packaged_stylesheet_and_script(tmp_path):
         assert '<script type="module" src="/static/rundot.js"></script>' in markup
 
 
+def stylesheets(markup: str) -> list[str]:
+    return re.findall(r'<link rel="stylesheet" href="([^"]*)">', markup)
+
+
+def test_a_book_with_css_links_it_straight_after_rundots_stylesheet(tmp_path):
+    """Loaded after rundot's own, its rules win over rundot's of the same specificity."""
+    path = write(tmp_path / "my book.md", "---\ncss: styles/my theme.css\n---\n\n## One\n")
+
+    markup = book_page(path)
+
+    assert (
+        '<link rel="stylesheet" href="/static/rundot.css">\n'
+        '<link rel="stylesheet" href="/book/my%20book/file/styles/my%20theme.css">\n'
+        '<script type="module" src="/static/rundot.js"></script>'
+    ) in markup
+
+
+def test_only_a_book_with_css_links_a_stylesheet_of_its_own(tmp_path):
+    """A book without css, one whose css isn't a string, one that can't be read, and the library index load only
+    rundot's stylesheet."""
+    unreadable = tmp_path / "unreadable.md"
+    unreadable.write_bytes(b"---\ncss: theme.css\n---\n\n\xff\n")
+    pages = [
+        all_features(),
+        book_page(write(tmp_path / "listed.md", "---\ncss: [a.css, b.css]\n---\n")),
+        book_page(unreadable),
+        page.library([Book("a", tmp_path / "a.md", None, None)], tmp_path),
+    ]
+
+    assert [stylesheets(markup) for markup in pages] == [["/static/rundot.css"]] * 4
+
+
 def test_a_book_page_has_its_title_then_description_then_the_document():
     markup = all_features()
 
@@ -436,6 +468,7 @@ def test_nothing_a_runbook_gives_the_page_can_add_markup(tmp_path):
         ---
         title: '{HOSTILE}'
         description: '{HOSTILE}'
+        css: '{HOSTILE}'
         inputs:
           - name: 'A{HOSTILE}'
             description: '{HOSTILE}'
@@ -481,6 +514,10 @@ def test_nothing_a_runbook_gives_the_page_can_add_markup(tmp_path):
     assert not [name for _, attrs in tags.seen for name, _ in attrs if name.startswith("on")]
     assert not [value for _, attrs in tags.seen for _, value in attrs if "javascript:" in (value or "")]
     assert 'data-book="x%22%3E%3Cscript%3E' in markup
+    assert stylesheets(markup)[1].startswith("/book/x%22%3E%3Cscript%3E")
+    assert stylesheets(markup)[1].endswith(
+        "/file/%22%3E%3Cscript%3Ealert%281%29%3C/script%3E%3Cimg%20src%3Dx%20onerror%3Dalert%282%29%3E"
+    )
     # Every place the text went, it arrived as text.
     assert markup.count("&lt;script&gt;alert(1)&lt;/script&gt;") >= 10
 

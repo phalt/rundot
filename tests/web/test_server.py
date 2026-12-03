@@ -531,6 +531,18 @@ def test_a_runbooks_relative_files_are_served_from_its_directory(serve, library)
     assert unknown.getheader("Content-Type") == "application/octet-stream"
 
 
+def test_a_runbooks_stylesheet_is_served_as_css(serve, library):
+    """A browser only applies a stylesheet sent as text/css."""
+    (library / "styles").mkdir()
+    (library / "styles" / "prod.css").write_text(".rd-title { color: red; }\n")
+
+    response, body = serve().request("GET", "/book/hello/file/styles/prod.css")
+
+    assert response.status == 200
+    assert response.getheader("Content-Type") == "text/css"
+    assert body == b".rd-title { color: red; }\n"
+
+
 def test_a_file_name_is_url_decoded(serve, library):
     (library / "a picture.png").write_bytes(b"\x89PNG")
 

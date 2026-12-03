@@ -135,6 +135,21 @@ def test_a_web_run_writes_the_same_transcript_as_rundot_run(serve, runner, tmp_p
     assert "Publishing 1.2.0 with ****" in from_the_web
 
 
+def test_a_runbooks_page_links_its_stylesheet_and_the_link_gets_it_as_css(serve):
+    served = serve(RUNBOOKS / "css-example.md")
+
+    page, markup = served.client.request("GET", f"/book/{served.book}")
+    links = re.findall(r'<link rel="stylesheet" href="([^"]*)">', markup.decode())
+    stylesheet, css = served.client.request("GET", links[-1])
+
+    assert page.status == 200
+    assert links == ["/static/rundot.css", "/book/css-example/file/css-example.css"]
+    assert stylesheet.status == 200
+    assert stylesheet.getheader("Content-Type") == "text/css"
+    assert stylesheet.getheader("Content-Security-Policy") == "default-src 'self'"
+    assert css == (RUNBOOKS / "css-example.css").read_bytes()
+
+
 def test_skipping_a_block_in_the_web_finishes_the_run_without_running_it(serve, tmp_path, started_in):
     path = write(tmp_path, FAILS)
     served = serve(path)
