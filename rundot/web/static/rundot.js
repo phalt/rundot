@@ -22,7 +22,10 @@ function book(main) {
 
   function reset() {
     const { starting = false, busy = false } = state ?? {};
-    state = { live: null, current: null, step: null, ended: true, pending: false, resuming: false, starting, busy };
+    state = {
+      live: null, current: null, running: null, step: null,
+      ended: true, pending: false, resuming: false, starting, busy,
+    };
     for (const [line, b] of blocks) {
       if (code(b) && written.get(line) !== undefined) code(b).textContent = written.get(line);
       b.classList.remove("rd-active");
@@ -51,6 +54,13 @@ function book(main) {
     const formOn = !busy && ((state.ended && !state.pending) || forForm);
     for (const el of form.elements) el.disabled = !formOn;
     for (const button of main.querySelectorAll(".rd-banners button")) button.disabled = busy || !state.ended;
+    // A run block's ▶ spins, still disabled, while its block runs. A reloaded tab, or another tab, learns that from the
+    // block's output.
+    for (const play of main.querySelectorAll(".rd-doc .rd-play")) {
+      const going = play.closest(".rd-block") === state.running;
+      play.classList.toggle("rd-going", going);
+      play.setAttribute("aria-busy", String(going));
+    }
     if (busy || !live) return; // a busy tab sees the run's prompts, but only the run's own tab answers
     // An input block a resumed run starts after is asked for before the run reaches any block, so it has no current.
     const at = field && !forForm ? field.closest(".rd-block") : current;
@@ -89,6 +99,7 @@ function book(main) {
       if (b) b.querySelector(".rd-output").hidden = true;
     },
     output(e) {
+      state.running = state.current;
       const output = state.current?.querySelector(".rd-output");
       if (!output) return;
       const line = document.createElement("span");
@@ -98,15 +109,19 @@ function book(main) {
       output.hidden = false;
       output.scrollTop = output.scrollHeight;
     },
-    block_skipped: (e) => footer(blocks.get(String(e.line)), "↷ skipped", ""),
+    block_skipped(e) {
+      state.running = null;
+      footer(blocks.get(String(e.line)), "↷ skipped", "");
+    },
     block_finished(e) {
+      state.running = null;
       const ok = e.exit_code === 0;
       const time = `${e.duration.toFixed(1)}s`;
       const text = ok ? `✓ exit 0 · ${time}` : `✗ exit ${e.exit_code} · ${time}`;
       footer(blocks.get(String(e.line)), text, ok ? "rd-ok" : "rd-fail");
     },
     run_finished(e) {
-      Object.assign(state, { ended: true, starting: false, live: null });
+      Object.assign(state, { ended: true, starting: false, live: null, running: null });
       state.current?.classList.remove("rd-active");
       if (e.status === "ok") {
         if (state.step) mark(state.step, "✓");
@@ -214,11 +229,13 @@ function book(main) {
     if (busy) handlers.busy({ book: busy });
     else show("error", text);
     state.pending = false;
+    state.running = null;
     controls();
   }
 
   function answer(kind, value) {
     state.live = null;
+    if (kind === "block" && value === "y") state.running = state.current;
     controls();
     return post("/answer", { kind, value });
   }
