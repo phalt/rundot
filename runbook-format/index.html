@@ -679,6 +679,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#your-own-styles" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Your own styles
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#diagrams" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1114,6 +1125,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#your-own-styles" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Your own styles
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#diagrams" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1192,6 +1214,7 @@
 <span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Release a new version.</span><span class="w">          </span><span class="c1"># optional</span>
 <span class="nt">output_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">logs/release-&lt;VERSION&gt;.md</span><span class="w">       </span><span class="c1"># optional</span>
 <span class="nt">python</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">uv run python</span><span class="w">                        </span><span class="c1"># optional</span>
+<span class="nt">css</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">release.css</span><span class="w">                             </span><span class="c1"># optional</span>
 <span class="nt">step</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">                                   </span><span class="c1"># optional, default false</span>
 <span class="nt">inputs</span><span class="p">:</span><span class="w">                                      </span><span class="c1"># optional</span>
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">VERSION</span><span class="w">                            </span><span class="c1"># required</span>
@@ -1225,6 +1248,10 @@
 <tr>
 <td><code>python</code></td>
 <td>The command that runs <a href="#python-blocks">Python blocks</a>.</td>
+</tr>
+<tr>
+<td><code>css</code></td>
+<td>A stylesheet for the runbook's page in <a href="../web/"><code>rundot web</code></a>. See <a href="#your-own-styles">Your own styles</a>.</td>
 </tr>
 <tr>
 <td><code>step</code></td>
@@ -1444,6 +1471,133 @@ The old release script skipped it, and 1.1.0 shipped without a changelog.
 <span class="p">&lt;/</span><span class="nt">details</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>Images with a relative path are served from the runbook's folder. A path that leaves it isn't served.</p>
+<h3 id="your-own-styles">Your own styles</h3>
+<p>Set <code>css</code> to style the runbook's page with a stylesheet of your own. For example, give your production runbooks a red title:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">css</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prod.css</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="p">.</span><span class="nc">rd-title</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="mh">#f87171</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>The path is relative to the runbook, and must stay inside its folder. <code>check</code> warns about a <code>css</code> that is absolute, has a <code>..</code>, doesn't end in <code>.css</code>, or isn't there. It's only a warning: the runbook still runs, and its page is unstyled.</li>
+<li>The page loads it after rundot's own stylesheet, so your rule wins over rundot's when the two are equally specific.</li>
+<li>It can use fonts and images from the runbook's folder with a relative <code>url()</code>. It can't load anything from the internet, because the page's <a href="../web/#security">Content-Security-Policy</a> only allows files from <code>rundot web</code> itself.</li>
+<li><code>rundot run</code> doesn't use the stylesheet.</li>
+</ul>
+<p>The page's colours and fonts are CSS variables, so a few lines can restyle the whole page:</p>
+<div class="highlight"><pre><span></span><code><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nv">--accent</span><span class="p">:</span><span class="w"> </span><span class="mh">#f59e0b</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">--sans</span><span class="p">:</span><span class="w"> </span><span class="n">Georgia</span><span class="p">,</span><span class="w"> </span><span class="kc">serif</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>What it sets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--bg</code>, <code>--bg-2</code></td>
+<td>The page's background, and the header's</td>
+</tr>
+<tr>
+<td><code>--panel</code></td>
+<td>The background of blocks, code and the inputs form</td>
+</tr>
+<tr>
+<td><code>--fg</code>, <code>--fg-2</code>, <code>--fg-3</code></td>
+<td>Text, then quieter text such as the description, then the quietest, such as labels</td>
+</tr>
+<tr>
+<td><code>--line</code>, <code>--line-2</code></td>
+<td>Borders</td>
+</tr>
+<tr>
+<td><code>--accent</code></td>
+<td>Links, ▶ and ✓</td>
+</tr>
+<tr>
+<td><code>--blue</code></td>
+<td>Step counts, and the border of the block the run is waiting on</td>
+</tr>
+<tr>
+<td><code>--amber</code></td>
+<td>The label on confirm blocks, and the banner for a run you can resume</td>
+</tr>
+<tr>
+<td><code>--red</code></td>
+<td>Failures and errors</td>
+</tr>
+<tr>
+<td><code>--sans</code>, <code>--mono</code></td>
+<td>The fonts for text and for code</td>
+</tr>
+</tbody>
+</table>
+<p>Your rules can use these classes:</p>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.rd-header</code></td>
+<td>The band at the top, with the wordmark and <strong>← Library</strong></td>
+</tr>
+<tr>
+<td><code>.rd-title</code></td>
+<td>The runbook's <code>title</code></td>
+</tr>
+<tr>
+<td><code>.rd-description</code></td>
+<td>Its <code>description</code></td>
+</tr>
+<tr>
+<td><code>.rd-inputs</code></td>
+<td>The inputs form, with an <code>.rd-field</code> for each input</td>
+</tr>
+<tr>
+<td><code>.rd-banner</code></td>
+<td>The banner that says a run stopped, failed or finished</td>
+</tr>
+<tr>
+<td><code>.rd-doc</code></td>
+<td>The runbook's body. Its headings, tables and code are plain HTML inside it.</td>
+</tr>
+<tr>
+<td><code>.rd-step-name</code>, <code>.rd-step-count</code>, <code>.rd-step-mark</code></td>
+<td>A step heading's name, its <code>n/total</code>, and its ✓ or ✗</td>
+</tr>
+<tr>
+<td><code>.rd-block</code></td>
+<td>A block. Its <code>data-kind</code> is <code>run</code>, <code>confirm</code>, <code>docstring</code> or <code>input</code>, and a run block has <code>data-lang</code> too.</td>
+</tr>
+<tr>
+<td><code>.rd-active</code></td>
+<td>On the block the run is waiting on</td>
+</tr>
+<tr>
+<td><code>.rd-play</code>, <code>.rd-skip</code>, <code>.rd-copy</code></td>
+<td>A run block's ▶, <strong>Skip</strong> and <strong>Copy</strong> buttons</td>
+</tr>
+<tr>
+<td><code>.rd-output</code></td>
+<td>A run block's output. Each line it wrote to stderr is an <code>.rd-stderr</code>.</td>
+</tr>
+<tr>
+<td><code>.rd-footer</code></td>
+<td>The line under a run block that says how it ended, with <code>.rd-ok</code> or <code>.rd-fail</code></td>
+</tr>
+<tr>
+<td><code>.rd-page-footer</code></td>
+<td>The links at the foot of the page</td>
+</tr>
+</tbody>
+</table>
 <h3 id="diagrams">Diagrams</h3>
 <p>A <code>```mermaid</code> block is drawn as a diagram, as GitHub draws it, with <a href="https://pele.run">Pele</a>. Pele ships inside rundot, so diagrams draw offline. A diagram Pele can't draw stays as code, with its error under it.</p>
 <div class="highlight"><pre><span></span><code><span class="sb">```mermaid</span>

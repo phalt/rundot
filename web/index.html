@@ -1029,14 +1029,14 @@ Ctrl-C to stop
 </code></pre></div>
 <p>The page stays up until you press Ctrl-C. Blocks run in the folder you started <code>rundot web</code> from. See <a href="../cli/#rundot-web"><code>rundot web</code></a> for <code>--port</code> and <code>--no-browser</code>.</p>
 <h2 id="the-page">The page</h2>
-<p>The runbook's <code>title</code> is at the top, with its <code>description</code> under it, then a form for its <a href="../runbook-format/#inputs">inputs</a>. The rest of the runbook follows as it reads on GitHub, and links to these docs and rundot.dev are at the foot of the page.</p>
+<p>The runbook's <code>title</code> is at the top, with its <code>description</code> under it, then a form for its <a href="../runbook-format/#inputs">inputs</a>. The rest of the runbook follows as it reads on GitHub, and links to these docs and rundot.dev are at the foot of the page. A runbook can set <a href="../runbook-format/#your-own-styles"><code>css</code></a> to style its page with a stylesheet of its own.</p>
 <p><img alt="The inputs form before Start" src="../web/before-start.png" /></p>
 <p>A secret is a password field:</p>
 <p><img alt="A secret typed into a password field" src="../web/secret-field.png" /></p>
 <p>Fill in the form and press <strong>Start</strong>. A value that doesn't fit the input's <code>pattern</code> or <code>choices</code> shows why under its field. Once the run starts, the form folds into one line, with secrets as <code>****</code>:</p>
 <p><img alt="The form folded after Start" src="../web/started.png" /></p>
 <h2 id="running-each-block">Running each block</h2>
-<p>Only the next block's ▶ can be pressed. Blocks before it are done, and blocks after it wait their turn. Press ▶ to run it, or <strong>Skip</strong> to go on without running it, as <code>--step</code>'s <code>[s]kip</code> does.</p>
+<p>Only the next block's ▶ can be pressed. Blocks before it are done, and blocks after it wait their turn. Press ▶ to run it, or <strong>Skip</strong> to go on without running it, as <code>--step</code>'s <code>[s]kip</code> does. ▶ spins until the block finishes.</p>
 <p><img alt="A block's output, under the block" src="../web/output.png" /></p>
 <ul>
 <li>What a block prints shows under it, as it's printed. Lines it writes to stderr are red.</li>
