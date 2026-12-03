@@ -1,5 +1,9 @@
 # Change log
 
+## Unreleased
+
+In `rundot web`, **Start** shows a spinner until its run starts.
+
 ## 0.8.1
 
 In `rundot web`, you can copy a block's output, skip a block, and carry a stopped run on from its next step.
