@@ -3,6 +3,7 @@ import shlex
 import shutil
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import yaml
@@ -11,7 +12,7 @@ from rundot.backends import Backend
 from rundot.inputs import PLACEHOLDER
 from rundot.runbook import Block, Runbook
 
-CORE_KEYS = ("title", "description", "output_path", "python", "step", "inputs")
+CORE_KEYS = ("title", "description", "output_path", "python", "css", "step", "inputs")
 INPUT_KEYS = ("name", "description", "pattern", "secret", "default", "choices")
 _UPPER_SNAKE_CASE = re.compile(r"[A-Z][A-Z0-9_]*")
 
@@ -63,6 +64,7 @@ def validate(runbook: Runbook, backends: Mapping[str, Backend]) -> Report:
     """Find everything wrong with a runbook without running any of it."""
     findings = [
         *_frontmatter(runbook),
+        *_css(runbook),
         *_inputs(runbook),
         *_placeholders(runbook),
         *_blocks(runbook, backends),
@@ -74,7 +76,7 @@ def _frontmatter(runbook: Runbook) -> Iterator[Finding]:
     frontmatter, lines = runbook.frontmatter, runbook.lines
     if "title" not in frontmatter:
         yield Finding(1, "title is required")
-    for key in ("title", "description", "output_path", "python"):
+    for key in ("title", "description", "output_path", "python", "css"):
         if key in frontmatter and not isinstance(frontmatter[key], str):
             yield Finding(lines.get(key, 1), f"{key} must be a string")
     if "step" in frontmatter and not isinstance(frontmatter["step"], bool):
@@ -95,6 +97,19 @@ def _frontmatter(runbook: Runbook) -> Iterator[Finding]:
             yield Finding(line, "python command is empty")
         elif shutil.which(command[0]) is None:
             yield Finding(line, f"python command {command[0]!r} isn't on PATH")
+
+
+def _css(runbook: Runbook) -> Iterator[Finding]:
+    """The page's stylesheet must be a .css file inside the runbook's folder, where rundot web serves it from."""
+    if runbook.css is None:
+        return
+    line = runbook.lines.get("css", 1)
+    if Path(runbook.css).is_absolute() or ".." in Path(runbook.css).parts:
+        yield Finding(line, "css must be a path relative to the runbook's folder, with no ..")
+    elif not runbook.css.endswith(".css"):
+        yield Finding(line, "css must end in .css")
+    elif not (runbook.path.parent / runbook.css).is_file():
+        yield Finding(line, f"css {runbook.css!r} isn't a file in the runbook's folder")
 
 
 def _uses_python(runbook: Runbook) -> bool:

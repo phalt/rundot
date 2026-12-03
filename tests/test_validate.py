@@ -71,6 +71,11 @@ BROKEN_CASES = [
     ("python-not-on-path.md", 3, "python command 'rundot-no-such-python' isn't on PATH"),
     ("shell-syntax-error.md", 10, "syntax error near unexpected token `fi'"),
     ("python-syntax-error.md", 9, "expected ':'"),
+    ("css-not-a-string.md", 3, "css must be a string"),
+    ("css-absolute.md", 3, "css must be a path relative to the runbook's folder, with no .."),
+    ("css-leaves-the-folder.md", 3, "css must be a path relative to the runbook's folder, with no .."),
+    ("css-not-a-css-file.md", 3, "css must end in .css"),
+    ("css-missing.md", 3, "css 'no-such-theme.css' isn't a file in the runbook's folder"),
 ]
 
 VALID_FIXTURES = [
@@ -87,6 +92,7 @@ VALID_FIXTURES = [
     "input-block-example.md",
     "default-example.md",
     "choices-example.md",
+    "css-example.md",
 ]
 
 
@@ -529,6 +535,39 @@ def test_validate_suggests_an_upper_snake_case_name(tmp_path, name, suggestion):
     path = write_runbook(tmp_path, f"---\ntitle: T\ninputs:\n  - name: '{name}'\n    description: x\n---\n\n## S\n")
 
     assert Finding(4, f"input name {name!r} must be UPPER_SNAKE_CASE, e.g. {suggestion}") in check(path).errors
+
+
+@pytest.mark.parametrize("css", ["theme.css", "styles/theme.css"])
+def test_validate_accepts_css_in_the_runbooks_folder_or_a_folder_inside_it(tmp_path, css):
+    """A stylesheet anywhere inside the runbook's folder is one rundot web can serve."""
+    (tmp_path / "styles").mkdir()
+    (tmp_path / css).write_text(".rd-title { color: red; }\n")
+    path = write_runbook(tmp_path, f"---\ntitle: T\ncss: {css}\n---\n\n## S\n")
+
+    assert check(path).findings == []
+
+
+def test_validate_looks_for_css_next_to_the_runbook_not_where_check_runs(tmp_path, monkeypatch):
+    """css is relative to the runbook, as rundot web serves it, even for a runbook given by a relative path."""
+    (tmp_path / "book").mkdir()
+    write_runbook(tmp_path / "book", "---\ntitle: T\ncss: theme.css\n---\n\n## S\n")
+    (tmp_path / "theme.css").write_text("")
+    monkeypatch.chdir(tmp_path)
+    path = Path("book/runbook.md")
+
+    assert check(path).errors == [Finding(3, "css 'theme.css' isn't a file in the runbook's folder")]
+
+    (tmp_path / "book" / "theme.css").write_text("")
+
+    assert check(path).findings == []
+
+
+def test_validate_reports_css_that_is_a_folder(tmp_path):
+    """A folder named like a stylesheet can't be served as one."""
+    (tmp_path / "theme.css").mkdir()
+    path = write_runbook(tmp_path, "---\ntitle: T\ncss: theme.css\n---\n\n## S\n")
+
+    assert check(path).errors == [Finding(3, "css 'theme.css' isn't a file in the runbook's folder")]
 
 
 def test_validate_checks_python_only_when_the_runbook_has_python_blocks(tmp_path):

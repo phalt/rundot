@@ -577,6 +577,15 @@ def test_run_prints_warnings_and_carries_on(runner, tmp_path):
     assert "ran" in printed(result.output)
 
 
+def test_run_runs_a_runbook_with_its_own_stylesheet_as_it_would_without_one(runner, started_in):
+    """css is only for rundot web's page. rundot run doesn't warn about it, and runs every block."""
+    result = runner.invoke(cli.cli, ["run", str(RUNBOOKS / "css-example.md")], input="y\n")
+
+    assert result.exit_code == 0, result.output
+    assert result.output.startswith("╭─ Css example ")
+    assert "hello" in printed(result.output)
+
+
 def test_check_passes_a_valid_runbook(runner):
     """check exits 0 and says so for a runbook with no problems."""
     path = RUNBOOKS / "all_features.md"
