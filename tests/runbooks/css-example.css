@@ -1,0 +1,2 @@
+/* The title in orange, so a browser shows this stylesheet loaded after rundot's own. */
+.rd-title { color: #f97316; }
