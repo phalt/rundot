@@ -2,7 +2,7 @@
 
 ## 0.8.2
 
-In `rundot web`, **Start** shows a spinner until its run starts.
+In `rundot web`, a run block's ▶ shows a spinner while the block runs.
 
 ## 0.8.1
 

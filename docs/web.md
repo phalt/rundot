@@ -32,13 +32,13 @@ A secret is a password field:
 
 ![A secret typed into a password field](web/secret-field.png)
 
-Fill in the form and press **Start**. It spins until the run starts. A value that doesn't fit the input's `pattern` or `choices` shows why under its field. Once the run starts, the form folds into one line, with secrets as `****`:
+Fill in the form and press **Start**. A value that doesn't fit the input's `pattern` or `choices` shows why under its field. Once the run starts, the form folds into one line, with secrets as `****`:
 
 ![The form folded after Start](web/started.png)
 
 ## Running each block
 
-Only the next block's ▶ can be pressed. Blocks before it are done, and blocks after it wait their turn. Press ▶ to run it, or **Skip** to go on without running it, as `--step`'s `[s]kip` does.
+Only the next block's ▶ can be pressed. Blocks before it are done, and blocks after it wait their turn. Press ▶ to run it, or **Skip** to go on without running it, as `--step`'s `[s]kip` does. ▶ spins until the block finishes.
 
 ![A block's output, under the block](web/output.png)
 
