@@ -256,6 +256,22 @@ button[data-action="start"]:disabled, button[data-action="done"]:disabled, butto
   border-color: var(--line-2);
   color: var(--fg-3);
 }
+/* Start while its run is starting: the accent pill stays, and a spinner stands in for the label. */
+button[data-action="start"].rd-going { position: relative; background: var(--accent); border-color: var(--accent); color: transparent; opacity: 1; cursor: progress; }
+button[data-action="start"].rd-going::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--bg);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: rd-spin .7s linear infinite;
+}
+@keyframes rd-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { button[data-action="start"].rd-going::after { animation-duration: 2s; } }
 button[data-action="stop"]:enabled:hover { border-color: var(--red); color: var(--red); }
 .rd-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 
