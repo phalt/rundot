@@ -17,6 +17,7 @@ function book(main) {
   const written = new Map([...blocks].map(([line, b]) => [line, code(b)?.textContent])); // code as written
   const banner = (name) => main.querySelector(`[data-banner="${name}"]`);
   const skipStep = banner("failed").querySelector('[data-action="skip-step"]');
+  const start = form.querySelector('[data-action="start"]');
   const tab = tabName();
   let state; // reset on every connect, and when a new run starts
 
@@ -50,6 +51,10 @@ function book(main) {
     const forForm = live?.kind === "start" || (field !== null && form.contains(field));
     const formOn = !busy && ((state.ended && !state.pending) || forForm);
     for (const el of form.elements) el.disabled = !formOn;
+    // Start spins from the click until its run folds the form away, or hands it back with an input to fix.
+    const going = !formOn && (state.pending || (state.starting && !state.ended));
+    start.classList.toggle("rd-going", going);
+    start.setAttribute("aria-busy", String(going));
     for (const button of main.querySelectorAll(".rd-banners button")) button.disabled = busy || !state.ended;
     if (busy || !live) return; // a busy tab sees the run's prompts, but only the run's own tab answers
     // An input block a resumed run starts after is asked for before the run reaches any block, so it has no current.
