@@ -480,7 +480,7 @@ def test_parse_without_frontmatter_has_no_core_keys(tmp_path):
 
     parsed = runbook.parse(path)
 
-    assert (parsed.title, parsed.description, parsed.output_path, parsed.python) == (None, None, None, None)
+    assert (parsed.title, parsed.description, parsed.output_path, parsed.python, parsed.css) == (None,) * 5
     assert parsed.step is False
     assert parsed.inputs == ()
 
@@ -499,12 +499,20 @@ def test_parse_reads_step(value, step, tmp_path):
 
 def test_parse_core_key_that_is_not_a_string_is_none(tmp_path):
     """A core key with the wrong type is left for validation, but kept in the raw frontmatter."""
-    path = write_runbook(tmp_path, "---\ntitle: [Release, it]\n---\n")
+    path = write_runbook(tmp_path, "---\ntitle: [Release, it]\ncss: 3\n---\n")
 
     parsed = runbook.parse(path)
 
-    assert parsed.title is None
+    assert (parsed.title, parsed.css) == (None, None)
     assert parsed.frontmatter["title"] == ["Release", "it"]
+    assert parsed.frontmatter["css"] == 3
+
+
+def test_parse_reads_css_as_written(tmp_path):
+    """css is the stylesheet's path as the runbook gives it, relative to the runbook. check says if it's wrong."""
+    path = write_runbook(tmp_path, "---\ntitle: T\ncss: styles/prod.css\n---\n")
+
+    assert runbook.parse(path).css == "styles/prod.css"
 
 
 def test_parse_skips_malformed_inputs(tmp_path):
