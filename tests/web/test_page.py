@@ -632,6 +632,29 @@ def test_relative_images_and_links_point_at_the_books_own_files(tmp_path):
         assert kept in markup
 
 
+def test_a_run_blocks_play_button_spins_while_its_block_runs():
+    """▶ spins from the click until its block finishes, and again after a reload or in another tab once the block
+    prints. The run prompts for a block after block_started, so block_started alone doesn't mean it's running."""
+    script = (WEB / "static" / "rundot.js").read_text()
+    css = (WEB / "static" / "rundot.css").read_text()
+
+    handlers = script[script.index("const handlers = {") : script.index("function inputField(")]
+    each = {name: handlers[handlers.index(f"{name}(e) {{") :] for name in ["output", "block_finished", "run_finished"]}
+    assert "running: null" in script[script.index("function reset()") : script.index("function controls()")]
+    assert 'if (kind === "block" && value === "y") state.running = state.current;' in script
+    assert "state.running = state.current;" in each["output"][: each["output"].index("},")]
+    assert "state.running = null;" in each["block_finished"][: each["block_finished"].index("},")]
+    assert "running: null" in each["run_finished"][: each["run_finished"].index("});")]
+    assert "state.running = null;" in script[script.index("async function post(") : script.index("function answer(")]
+    controls = script[script.index("function controls()") : script.index("if (busy || !live) return;")]
+    assert 'play.classList.toggle("rd-going", going);' in controls
+    assert 'play.setAttribute("aria-busy", String(going));' in controls
+    assert ".rd-play.rd-going::after" in css
+    assert "@keyframes rd-spin" in css
+    assert "@media (prefers-reduced-motion: reduce) { .rd-play.rd-going::after" in css
+    assert 'data-action="start"].rd-going' not in css
+
+
 def test_the_script_fills_in_every_block_from_the_overview_and_each_collected_input():
     """The page sets each block's text from the blocks the overview and input_collected carry, so every block
     shows its plain inputs filled in after Start, not only once the run reaches it. A browser run of

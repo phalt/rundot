@@ -196,6 +196,22 @@ summary { cursor: pointer; color: var(--fg-2); }
 }
 .rd-play:enabled { color: var(--bg); background: var(--accent); border-color: var(--accent); cursor: pointer; }
 .rd-play:enabled:hover { background: var(--accent-2); border-color: var(--accent-2); }
+/* ▶ while its block runs: the accent circle stays, and a spinner stands in for the ▶. */
+.rd-play.rd-going { position: relative; background: var(--accent); border-color: var(--accent); color: transparent; opacity: 1; cursor: progress; }
+.rd-play.rd-going::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--bg);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: rd-spin .7s linear infinite;
+}
+@keyframes rd-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rd-play.rd-going::after { animation-duration: 2s; } }
 .rd-output {
   border-top: 1px solid var(--line);
   background: var(--bg-2);
