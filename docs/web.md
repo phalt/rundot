@@ -32,7 +32,7 @@ A secret is a password field:
 
 ![A secret typed into a password field](web/secret-field.png)
 
-Fill in the form and press **Start**. A value that doesn't fit the input's `pattern` or `choices` shows why under its field. Once the run starts, the form folds into one line, with secrets as `****`:
+Fill in the form and press **Start**. It spins until the run starts. A value that doesn't fit the input's `pattern` or `choices` shows why under its field. Once the run starts, the form folds into one line, with secrets as `****`:
 
 ![The form folded after Start](web/started.png)
 
