@@ -1,6 +1,6 @@
 # Change log
 
-## Unreleased
+## 0.8.2
 
 In `rundot web`, **Start** shows a spinner until its run starts.
 
