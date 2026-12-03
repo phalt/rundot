@@ -71,6 +71,11 @@ BROKEN_CASES = [
     ("python-not-on-path.md", 3, "python command 'rundot-no-such-python' isn't on PATH"),
     ("shell-syntax-error.md", 10, "syntax error near unexpected token `fi'"),
     ("python-syntax-error.md", 9, "expected ':'"),
+]
+
+# css is only for rundot web's page, so a broken one is a warning: the runbook still runs, unstyled.
+CSS_WARNINGS = BROKEN.parent / "css-warnings"
+CSS_WARNING_CASES = [
     ("css-not-a-string.md", 3, "css must be a string"),
     ("css-absolute.md", 3, "css must be a path relative to the runbook's folder, with no .."),
     ("css-leaves-the-folder.md", 3, "css must be a path relative to the runbook's folder, with no .."),
@@ -125,6 +130,19 @@ def test_validate_reports_each_broken_fixture(fixture, line, message):
 def test_every_broken_fixture_is_tested():
     """A broken fixture can't be added without a case asserting its error."""
     assert sorted(path.name for path in BROKEN.glob("*.md")) == sorted(case[0] for case in BROKEN_CASES)
+
+
+@pytest.mark.parametrize("fixture, line, message", CSS_WARNING_CASES)
+def test_validate_warns_about_each_broken_css_fixture(fixture, line, message):
+    """Each has exactly one warning, with its message and the file line it's on, and runs."""
+    report = check(CSS_WARNINGS / fixture)
+
+    assert report.findings == [Finding(line, message, warning=True)]
+    assert report.ok
+
+
+def test_every_css_warning_fixture_is_tested():
+    assert sorted(path.name for path in CSS_WARNINGS.glob("*.md")) == sorted(case[0] for case in CSS_WARNING_CASES)
 
 
 @pytest.mark.parametrize("fixture", VALID_FIXTURES)
@@ -555,7 +573,7 @@ def test_validate_looks_for_css_next_to_the_runbook_not_where_check_runs(tmp_pat
     monkeypatch.chdir(tmp_path)
     path = Path("book/runbook.md")
 
-    assert check(path).errors == [Finding(3, "css 'theme.css' isn't a file in the runbook's folder")]
+    assert check(path).findings == [Finding(3, "css 'theme.css' isn't a file in the runbook's folder", warning=True)]
 
     (tmp_path / "book" / "theme.css").write_text("")
 
@@ -567,7 +585,7 @@ def test_validate_reports_css_that_is_a_folder(tmp_path):
     (tmp_path / "theme.css").mkdir()
     path = write_runbook(tmp_path, "---\ntitle: T\ncss: theme.css\n---\n\n## S\n")
 
-    assert check(path).errors == [Finding(3, "css 'theme.css' isn't a file in the runbook's folder")]
+    assert check(path).findings == [Finding(3, "css 'theme.css' isn't a file in the runbook's folder", warning=True)]
 
 
 def test_validate_checks_python_only_when_the_runbook_has_python_blocks(tmp_path):

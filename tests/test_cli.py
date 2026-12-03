@@ -586,6 +586,18 @@ def test_run_runs_a_runbook_with_its_own_stylesheet_as_it_would_without_one(runn
     assert "hello" in printed(result.output)
 
 
+def test_run_warns_about_a_missing_stylesheet_and_runs_anyway(runner, started_in, tmp_path):
+    """A broken css only leaves rundot web's page unstyled, so it doesn't stop a run."""
+    path = tmp_path / "book.md"
+    path.write_text("---\ntitle: Unstyled\ncss: gone.css\n---\n\n## S\n\n```sh run\necho ran\n```\n")
+
+    result = runner.invoke(cli.cli, ["run", str(path)], input="y\n")
+
+    assert result.exit_code == 0, result.output
+    assert result.output.startswith(f"{path}:3: warning: css 'gone.css' isn't a file in the runbook's folder\n")
+    assert "ran" in printed(result.output)
+
+
 def test_check_passes_a_valid_runbook(runner):
     """check exits 0 and says so for a runbook with no problems."""
     path = RUNBOOKS / "all_features.md"
