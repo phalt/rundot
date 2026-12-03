@@ -44,13 +44,29 @@ def book(book: Book) -> str:
         document = _fill(runbook, _files(book.name, rendered))
     except (RunbookError, OSError) as e:
         # The page still opens, saying why, as rundot library lists a book it can't read with the reason.
-        document, inputs = f'<p class="rd-problem">{escape(str(e))}</p>', ""
+        document, inputs, css = f'<p class="rd-problem">{escape(str(e))}</p>', "", ""
     else:
         inputs = _inputs(runbook.inputs)
+        css = _stylesheet(book.name, runbook.css)
     main = _BOOK.substitute(
         book=escape(quote(book.name)), title=title, description=description, inputs=inputs, document=document
     )
-    return _PAGE.substitute(title=title, main=main)
+    return _PAGE.substitute(title=title, css=css, main=main)
+
+
+def _stylesheet(name: str, css: str | None) -> str:
+    """The link to the runbook's own stylesheet, for after rundot's, or nothing if it has none.
+
+    /book/<name>/file/ serves it, and refuses a path that leaves the book's directory, which check reports.
+    """
+    if css is None:
+        return ""
+    return f'\n<link rel="stylesheet" href="{_book_files(name)}{escape(quote(css))}">'
+
+
+def _book_files(name: str) -> str:
+    """Where the server serves the files in a book's directory, escaped for an attribute."""
+    return f"/book/{escape(quote(name))}/file/"
 
 
 def _files(name: str, document: str) -> str:
@@ -59,7 +75,7 @@ def _files(name: str, document: str) -> str:
     The page's URL is /book/<name>, so a browser would resolve them against /book/ otherwise. Only the sanitiser's
     own img and a tags are looked in, since it escapes every < in text.
     """
-    base = f"/book/{escape(quote(name))}/file/"
+    base = _book_files(name)
 
     def url(match: re.Match[str]) -> str:
         return f'{match["name"]}="{base}{match["url"]}"' if _relative(match["url"]) else match[0]
@@ -147,7 +163,7 @@ def library(books: Sequence[Book], where: Path, running: Path | None = None) -> 
             f"<p>no books in the library at {escape(str(where))}</p>"
             f"<p>Add runbooks there, or set {LIBRARY_VARIABLE} to where yours are.</p>"
         )
-    return _PAGE.substitute(title="Library", main=_LIBRARY.substitute(where=escape(str(where)), books=content))
+    return _PAGE.substitute(title="Library", css="", main=_LIBRARY.substitute(where=escape(str(where)), books=content))
 
 
 def _listed(book: Book, running: bool) -> str:
